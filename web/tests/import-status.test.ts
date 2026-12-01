@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { accountImportStatuses } from "../lib/import-status";
+import { accountImportStatuses, isStatementStale } from "../lib/import-status";
 import { formatDate, formatTimestampDate } from "../lib/format";
 
 test("last upload and latest movement are distinct, including multicurrency and duplicate uploads", () => {
@@ -24,4 +24,12 @@ test("last upload and latest movement are distinct, including multicurrency and 
 test("dates use day/month/two-digit year without shifting stored calendar dates", () => {
   assert.equal(formatDate("2026-12-01"), "01/12/26");
   assert.equal(formatTimestampDate(new Date("2026-12-01T02:00:00Z")), "30/11/26");
+});
+
+test("only uploads older than 30 days are flagged", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  assert.equal(isStatementStale(undefined, now), false);
+  assert.equal(isStatementStale(new Date("2026-11-01T12:00:00Z"), now), false);
+  assert.equal(isStatementStale(new Date("2026-11-01T11:59:59Z"), now), true);
+  assert.equal(isStatementStale(new Date("2026-12-02T12:00:00Z"), now), false);
 });

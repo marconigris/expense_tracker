@@ -2,6 +2,11 @@ export type ImportBatchStatus = { id: string; accountId: string | null; filename
 export type ImportedAccountActivity = { accountId: string | null; batchId: string | null; lastMovement: string | null; count: number };
 export type AccountImportStatus = { filename: string; importedAt: Date; importedCount: number; lastMovement: string | null };
 
+/** Only actual uploads older than 30 elapsed days are flagged. */
+export function isStatementStale(importedAt: Date | undefined, now: Date): boolean {
+  return importedAt !== undefined && now.getTime() - importedAt.getTime() > 30 * 24 * 60 * 60 * 1000;
+}
+
 /** A batch can route movements to multiple accounts; zero-row uploads still belong to the selected account. */
 export function accountImportStatuses(batches: ImportBatchStatus[], activity: ImportedAccountActivity[]) {
   const result = new Map<string, AccountImportStatus>();
