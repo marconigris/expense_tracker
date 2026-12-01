@@ -38,8 +38,9 @@ export type Decision = {
 
 export async function confirmAction(decisions: Decision[]) {
   const user = await requireOwner();
-  for (const d of decisions) {
-    await db.transaction(async (tx) => {
+  if (!Array.isArray(decisions) || !decisions.length || decisions.length > 500 || new Set(decisions.map((d) => d.id)).size !== decisions.length) throw new Error("Elegí hasta 500 movimientos diferentes.");
+  await db.transaction(async (tx) => {
+    for (const d of [...decisions].sort((a, b) => a.id.localeCompare(b.id))) {
       const [movement] = await tx.select().from(t.transactions).where(eq(t.transactions.id, d.id)).for("update");
       if (!movement || movement.status === "confirmed") throw new Error("El movimiento ya fue confirmado o no existe. Actualizá la página.");
       const parts = await tx.select().from(t.transactionCategoryParts).where(eq(t.transactionCategoryParts.transactionId, d.id));
@@ -80,8 +81,8 @@ export async function confirmAction(decisions: Decision[]) {
         kind: d.kind,
       });
     }
-    });
-  }
+    }
+  });
   revalidatePath("/revisar");
   revalidatePath("/");
   revalidatePath("/moni");

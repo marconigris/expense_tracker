@@ -47,6 +47,8 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
   const [error, setError] = useState("");
   const entityById = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
   const confidentCount = rows.filter((r) => (r.confidence ?? 0) >= CONFIDENT && r.categoryParts.length === 0).length;
+  const missingClassification = rows.filter((row) => row.kind === "normal" ? !row.entityId || (!row.category && row.categoryParts.length === 0) : row.kind !== "transfer" && row.kind !== "excluded" && !row.entityId).length;
+  const hiddenCount = Math.max(0, totalCount - initial.length);
 
   // Take fresh server rows after a revalidation, without an effect.
   const [seen, setSeen] = useState(initial);
@@ -88,15 +90,18 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
     if (category) setLearn((l) => ({ ...l, [row.id]: l[row.id] ?? guessPattern(row.description) }));
   }
 
+  function decision(row: InboxRow, includeRule: boolean): Decision {
+    return { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind,
+      ...(includeRule && learn[row.id] ? { rulePattern: learn[row.id] } : {}),
+      ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && entityById.get(row.entityId)?.kind === "household" ? { marcoPercent: row.marcoPercent } : {}) };
+  }
+
   function confirm(row: InboxRow) {
     if (row.kind !== "transfer" && row.kind !== "excluded" && !row.entityId) return;
     setError("");
     startTransition(async () => {
       try {
-        await confirmAction([
-          { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind, rulePattern: learn[row.id] || undefined,
-            ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && entityById.get(row.entityId)?.kind === "household" ? { marcoPercent: row.marcoPercent } : {}) },
-        ]);
+        await confirmAction([decision(row, true)]);
         setRows((rs) => rs.filter((r) => r.id !== row.id));
       } catch {
         setError("No se pudo confirmar el movimiento. Actualizá la página y revisá el reparto.");
@@ -135,7 +140,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
           {rows.length + Math.max(0, totalCount - initial.length)} por revisar{totalCount > initial.length ? ` (mostrando ${rows.length})` : ""} · <Kbd>j</Kbd>/<Kbd>k</Kbd> mover · letra = entidad · <Kbd>t</Kbd> transferencia ·{" "}
           <Kbd>Enter</Kbd> confirmar
         </p>
-        <button
+        <div className="flex flex-wrap gap-2"><button
           disabled={pending || confidentCount === 0 || rows.some((r) => r.dirty)}
           onClick={() => {
             setRows((rs) => rs.filter((r) => (r.confidence ?? 0) < CONFIDENT || r.categoryParts.length > 0));
@@ -144,9 +149,27 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
           className="rounded-lg bg-accent px-3 py-1.5 font-medium text-white disabled:opacity-40"
         >
           Confirmar seguros ({confidentCount})
-        </button>
+        </button><button
+          disabled={pending || missingClassification > 0 || hiddenCount > 0}
+          onClick={() => {
+            setError("");
+            const selected = rows.map((row) => decision(row, false));
+            startTransition(async () => {
+              try {
+                await confirmAction(selected);
+                const confirmed = new Set(selected.map((d) => d.id));
+                setRows((current) => current.filter((row) => !confirmed.has(row.id)));
+              } catch {
+                setError("No se confirmó ningún movimiento. Actualizá la página y revisá los datos.");
+              }
+            });
+          }}
+          className="rounded-lg bg-accent px-3 py-1.5 font-medium text-white disabled:opacity-40"
+        >{pending ? "Confirmando…" : `Confirmar todos (${rows.length})`}</button></div>
       </div>
-      {rows.some((r) => r.dirty) && <p className="text-xs text-muted">Confirmá los movimientos editados individualmente antes de usar «Confirmar seguros».</p>}
+      {rows.some((r) => r.dirty) && <p className="text-xs text-muted">Los cambios todavía no están guardados. Confirmá cada movimiento o usá «Confirmar todos» antes de actualizar.</p>}
+      {missingClassification > 0 && <p className="text-xs text-muted">Completá la clasificación de {missingClassification} {missingClassification === 1 ? "movimiento" : "movimientos"} para confirmar todos.</p>}
+      {hiddenCount > 0 && <p className="text-xs text-muted">Hay {hiddenCount} movimientos que no se muestran; confirmá los visibles individualmente antes de confirmar todos.</p>}
       {error && <p role="alert" className="text-sm text-neg">{error}</p>}
 
       <div className="flex flex-wrap gap-1.5 text-xs">
@@ -157,7 +180,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
         ))}
       </div>
 
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+      <fieldset disabled={pending}><ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
         {rows.map((row, i) => {
           const entity = row.entityId ? entityById.get(row.entityId) : undefined;
           const isActive = i === active;
@@ -251,6 +274,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
           );
         })}
       </ul>
+      </fieldset>
     </div>
   );
 }
