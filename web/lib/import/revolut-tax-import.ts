@@ -21,7 +21,7 @@ export async function importRevolutTax(report: TaxReport, filename: string, sele
   const accountIds = report.groups.map((g) => bySlug.get(g.slug)!.id);
   const [existing, rates] = await Promise.all([
     db.select({ accountId: t.transactions.accountId, date: t.transactions.date, amount: t.transactions.amount,
-      description: t.transactions.description }).from(t.transactions).where(inArray(t.transactions.accountId, accountIds)),
+      amountEur: t.transactions.amountEur, description: t.transactions.description }).from(t.transactions).where(inArray(t.transactions.accountId, accountIds)),
     db.select().from(t.fxRates).where(eq(t.fxRates.currency, "EUR")),
   ]);
   rates.sort((a, b) => b.date.localeCompare(a.date));
@@ -32,12 +32,29 @@ export async function importRevolutTax(report: TaxReport, filename: string, sele
     const key = [row.accountId, row.date, Number(row.amount).toFixed(2), norm(row.description)].join("|");
     existingCount.set(key, (existingCount.get(key) ?? 0) + 1);
   }
+  // Fund returns now arrive as one row per month; what a month already has (loaded day by day) is taken off it.
+  const loadedReturns = new Map<string, { cents: number; eurCents: number }>();
+  for (const r of existing.filter((r) => /^interés neto/i.test(r.description))) {
+    const key = `${r.accountId}|${r.date.slice(0, 7)}`;
+    const item = loadedReturns.get(key) ?? { cents: 0, eurCents: 0 };
+    item.cents += Math.round(Number(r.amount) * 100);
+    item.eurCents += Math.round(Number(r.amountEur ?? 0) * 100);
+    loadedReturns.set(key, item);
+  }
   const occurrence = new Map<string, number>();
   const pending: { slug: string; rows: Omit<NewTransaction, "importBatchId">[] }[] = [];
   for (const group of report.groups) {
     const account = bySlug.get(group.slug)!;
     const rows: Omit<NewTransaction, "importBatchId">[] = [];
-    for (const row of group.rows) {
+    for (const source of group.rows) {
+      let row = source;
+      const loaded = /^interés neto/i.test(row.description) ? loadedReturns.get(`${account.id}|${row.date.slice(0, 7)}`) : undefined;
+      if (loaded) {
+        const rest = Math.round(row.amount * 100) - loaded.cents;
+        if (rest <= 0) { result.duplicates++; continue; }
+        row = { ...row, amount: rest / 100, description: `${row.description} (resto)`,
+          sourceAmountEur: row.sourceAmountEur === undefined ? undefined : (Math.round(row.sourceAmountEur * 100) - loaded.eurCents) / 100 };
+      }
       const key = [account.id, row.date, row.amount.toFixed(2), norm(row.description)].join("|");
       const nth = (occurrence.get(key) ?? 0) + 1;
       occurrence.set(key, nth);

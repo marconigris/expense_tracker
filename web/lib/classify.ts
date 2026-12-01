@@ -36,7 +36,9 @@ async function detectTransfers(txs: Transaction[]) {
           ne(t.transactions.status, "confirmed"),
         ),
       )
-      .orderBy(sql`abs(${t.transactions.date} - ${tx.date}::date)`)
+      // Prefer the same currency, then the closest amount, then the closest date.
+      .orderBy(sql`(${t.transactions.currency} <> ${tx.currency})`, sql`abs(abs(${t.transactions.amountUsd}) - ${Math.abs(usd)})`,
+        sql`abs(${t.transactions.date} - ${tx.date}::date)`)
       .limit(1);
     if (!other || matched.has(other.id)) continue;
     const group = randomUUID();
