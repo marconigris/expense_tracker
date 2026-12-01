@@ -11,7 +11,7 @@ import { parseCsv } from "@/lib/import/csv";
 import { parsePartnerRevolut } from "@/lib/import/partner-revolut";
 import { isPartnerExpenseSpace, PARTNER_AREAS, partnerArea, partnerCsvKey, partnerSplit, validatePartnerExpense, type PartnerExpense } from "@/lib/partner-input";
 
-export type PartnerResult = { ok: boolean; message: string; requestId?: string };
+export type PartnerResult = { ok: boolean; message: string; requestId?: string; expenseId?: string };
 
 function safeMessage(error: unknown, fallback: string) {
   return error instanceof Error && /^(Revisá|Elegí|Indicá|Ingresá|Volvé|Falta la cotización|El archivo)/.test(error.message) ? error.message : fallback;
@@ -84,7 +84,8 @@ export async function addManualExpense(_previous: PartnerResult | null, form: Fo
     const expense = validatePartnerExpense({ date: String(form.get("date") ?? ""), description: String(form.get("description") ?? ""), amount: Number(amountText), currency: String(form.get("currency") ?? "") });
     const key = createHash("sha256").update(`moni-manual:${user.id}:${requestId}`).digest("hex");
     const count = await addExpenses(user.id, String(form.get("area") ?? ""), formPercent(form.get("percent")), [{ expense, key, source: null }]);
-    return { ok: true, message: count ? "Gasto guardado." : "Este gasto ya estaba guardado.", requestId: randomUUID() };
+    const [saved] = await db.select({ id: t.partnerExpenses.id }).from(t.partnerExpenses).where(and(eq(t.partnerExpenses.userId, user.id), eq(t.partnerExpenses.dedupeKey, key))).limit(1);
+    return { ok: true, message: count ? "Gasto guardado." : "Este gasto ya estaba guardado.", requestId: randomUUID(), expenseId: saved?.id };
   } catch (error) {
     return { ok: false, message: safeMessage(error, "No pudimos guardar el gasto. Probá de nuevo."), requestId };
   }
