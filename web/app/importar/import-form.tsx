@@ -35,13 +35,9 @@ export function ImportForm({ accounts, selectedAccount }: { accounts: AccountOpt
           Si el archivo trae varias monedas (Revolut, Wise), cada movimiento va a la cuenta de esa moneda. Los PDF se
           importan desde la Mac con Codex.
         </p>
-        <button disabled={pending} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
-          {pending ? "Importando…" : "Importar"}
-        </button>
-      </form>
-
       {result && (
-        <div className="rounded-xl border border-line bg-card p-4 text-sm">
+        <div role={result.errors.length ? "alert" : "status"} className="rounded-xl border border-line bg-bg p-3 text-sm">
+          {result.empty && <p className="mb-1 font-medium">El extracto no contiene movimientos. Se registró la carga.</p>}
           <p>
             <b>{result.imported}</b> movimientos nuevos · {result.duplicates} duplicados omitidos
             {result.format && <span className="text-muted"> · formato {result.format}</span>}
@@ -66,6 +62,10 @@ export function ImportForm({ accounts, selectedAccount }: { accounts: AccountOpt
           )}
         </div>
       )}
+        <button disabled={pending} className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+          {pending ? "Importando…" : "Importar"}
+        </button>
+      </form>
     </div>
   );
 }

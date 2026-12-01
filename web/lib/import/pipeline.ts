@@ -16,6 +16,7 @@ export type ImportResult = {
   imported: number;
   duplicates: number;
   errors: string[];
+  empty?: boolean;
   classified?: Awaited<ReturnType<typeof classifyPending>>;
 };
 
@@ -48,7 +49,6 @@ export async function importStatement(input: { accountId: string; filename: stri
       return { batchId: null, format, imported: 0, duplicates: 0, errors: ["Elegí la cuenta ARQ que corresponda a la moneda del extracto."] };
     }
   }
-  if (rows.length === 0 && errors.length === 0) errors.push("El extracto no contiene movimientos.");
   return importRows({ accountId: input.accountId, filename: input.filename, format, rows, errors });
 }
 
@@ -64,7 +64,14 @@ export async function importRows(input: {
   const errors = [...(input.errors ?? [])];
   const [selected] = await db.select().from(t.accounts).where(eq(t.accounts.id, input.accountId));
   if (!selected) throw new Error("Cuenta inexistente");
-  if (rows.length === 0) return { batchId: null, format, imported: 0, duplicates: 0, errors };
+  if (rows.length === 0) {
+    // A valid empty ARQ statement is still a completed upload for this account.
+    if (format === "arq" && errors.length === 0) {
+      const [batch] = await db.insert(t.importBatches).values({ accountId: selected.id, filename: input.filename, format }).returning();
+      return { batchId: batch.id, format, imported: 0, duplicates: 0, errors, empty: true };
+    }
+    return { batchId: null, format, imported: 0, duplicates: 0, errors };
+  }
 
   const siblings = await db.select().from(t.accounts).where(eq(t.accounts.institution, selected.institution));
   const dates = rows.map((r) => r.date).sort();
