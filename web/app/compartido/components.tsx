@@ -24,7 +24,7 @@ export function ManualExpense({ today, initialRequestId }: { today: string; init
     <form key={requestId} action={action} className="space-y-3 rounded-xl border border-line bg-card p-4">
       <input type="hidden" name="requestId" value={requestId} />
       <label className="block text-sm"><span className="text-muted">Descripción</span><input name="description" maxLength={250} required className={input} placeholder="Ej. supermercado" /></label>
-      <div className="grid grid-cols-2 gap-3"><label className="text-sm"><span className="text-muted">Monto</span><input name="amount" inputMode="decimal" required className={input} placeholder="0" /></label><label className="text-sm"><span className="text-muted">Moneda</span><select name="currency" defaultValue="BRL" className={input}><option value="BRL">BRL</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="ARS">ARS</option></select></label></div>
+      <div className="grid grid-cols-2 gap-3"><label className="text-sm"><span className="text-muted">Monto</span><input name="amount" inputMode="decimal" required className={input} placeholder="0" /></label><label className="text-sm"><span className="text-muted">Moneda</span><select name="currency" defaultValue="USD" className={input}><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
       <label className="block text-sm"><span className="text-muted">Fecha</span><input name="date" type="date" defaultValue={today} required className={input} /></label>
       <ExpenseFields />
       <button disabled={pending} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{pending ? "Guardando…" : "Guardar gasto"}</button>

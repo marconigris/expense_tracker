@@ -1,6 +1,12 @@
 type Movement = { date: string; amount: string; kind: string; status: string; batchId: string | null };
 type Snapshot = { date: string; value: string; notes: string | null };
 
+/** Cash entered after a dated snapshot is new activity; imported bank balances stay untouched. */
+export function manualCashAfterSnapshot(movements: { date: string; amount: string; status: string; dedupeKey: string | null }[], snapshotDate: string, throughDate: string) {
+  return movements.filter((m) => m.status === "confirmed" && m.dedupeKey?.startsWith("cash-manual:") && m.date > snapshotDate && m.date <= throughDate)
+    .reduce((sum, m) => sum + Math.round(Number(m.amount) * 100), 0) / 100;
+}
+
 /** A snapshot is never silently rolled forward: some assets lack transaction detail. */
 export function recordedBalance(movements: Movement[], snapshots: Snapshot[]) {
   const snapshot = [...snapshots].sort((a, b) => b.date.localeCompare(a.date))[0];

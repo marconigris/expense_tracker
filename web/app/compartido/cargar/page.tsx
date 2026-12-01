@@ -9,6 +9,6 @@ export default function PartnerManualPage() {
 }
 async function Content() {
   await connection(); await requirePartner();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   return <ManualExpense today={today} initialRequestId={randomUUID()} />;
 }

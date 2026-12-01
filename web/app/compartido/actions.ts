@@ -79,6 +79,7 @@ export async function addManualExpense(_previous: PartnerResult | null, form: Fo
     if (!/^[0-9a-f-]{36}$/i.test(requestId)) throw new Error("Volvé a cargar la página para guardar el gasto.");
     const amountText = String(form.get("amount") ?? "").trim().replace(",", ".");
     if (!/^\d+(?:\.\d{1,2})?$/.test(amountText)) throw new Error("Ingresá un monto válido.");
+    if (!["USD", "EUR"].includes(String(form.get("currency") ?? ""))) throw new Error("Elegí USD o EUR.");
     const expense = validatePartnerExpense({ date: String(form.get("date") ?? ""), description: String(form.get("description") ?? ""), amount: Number(amountText), currency: String(form.get("currency") ?? "") });
     const key = createHash("sha256").update(`moni-manual:${user.id}:${requestId}`).digest("hex");
     const count = await addExpenses(user.id, String(form.get("area") ?? ""), formPercent(form.get("percent")), [{ expense, key, source: null }]);

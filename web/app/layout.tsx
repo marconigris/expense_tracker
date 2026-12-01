@@ -20,6 +20,7 @@ const NAV = [
   { href: "/", label: "Resumen" },
   { href: "/patrimonio", label: "Patrimonio" },
   { href: "/moni", label: "Moni" },
+  { href: "/efectivo", label: "Cargar efectivo" },
   { href: "/tarifa", label: "Tarifa" },
   { href: "/periodo", label: "Movimientos" },
   { href: "/revisar", label: "Revisar" },

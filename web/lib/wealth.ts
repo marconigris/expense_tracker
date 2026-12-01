@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
 import { db, t } from "./db";
 import { custodyBalances, custodyLedger, propertyYields, summarizeCustody } from "./reports";
 import { ensureRates, shiftDate, usdPerUnit } from "./fx";
-import { balanceAt, monthEnds, placeCustody, recordedBalance, wealthGroup, wealthTotals, type CustodyHolding, type WealthBucket } from "./wealth-math";
+import { balanceAt, manualCashAfterSnapshot, monthEnds, placeCustody, recordedBalance, wealthGroup, wealthTotals, type CustodyHolding, type WealthBucket } from "./wealth-math";
 import { vehicleValue } from "./vehicle-math";
 
 function valueVehicles(vehicles: (typeof t.vehicles.$inferSelect)[], month: string) {
@@ -18,7 +18,7 @@ export async function wealthView() {
     db.select().from(t.accounts).where(eq(t.accounts.active, true)),
     db.select().from(t.valuations),
     db.select({ accountId: t.transactions.accountId, date: t.transactions.date, amount: t.transactions.amount,
-      kind: t.transactions.kind, status: t.transactions.status, batchId: t.transactions.importBatchId }).from(t.transactions),
+      kind: t.transactions.kind, status: t.transactions.status, batchId: t.transactions.importBatchId, dedupeKey: t.transactions.dedupeKey }).from(t.transactions),
     custodyBalances(), propertyYields(),
     db.select({ id: t.entities.id, kind: t.entities.kind, name: t.entities.name }).from(t.entities),
     db.select().from(t.vehicles),
@@ -42,9 +42,11 @@ export async function wealthView() {
   const items = accounts.map((account) => {
     const txs = movements.filter((t) => t.accountId === account.id);
     const balance = recordedBalance(txs, valuations.filter((v) => v.accountId === account.id && !v.entityId && v.currency === account.currency));
+    const manualCash = account.kind === "cash" && balance.source === "snapshot" && balance.date ? manualCashAfterSnapshot(txs, balance.date, new Date().toISOString().slice(0, 10)) : 0;
+    const gross = balance.value == null ? null : Math.round((balance.value + manualCash) * 100) / 100;
     const holding = latestHolding.get(account.id);
     const dad = holding && holding.currency === account.currency ? Number(holding.value) : 0;
-    return { ...account, ...balance, gross: balance.value, dad, value: balance.value == null ? null : Math.round((balance.value - dad) * 100) / 100 };
+    return { ...account, ...balance, manualCash, gross, dad, value: gross == null ? null : Math.round((gross - dad) * 100) / 100 };
   });
   const withData = items.filter((a) => a.value != null || movements.some((m) => m.accountId === a.id));
   const holdings: CustodyHolding[] = items.filter((a) => a.dad).map((a) => ({ accountId: a.id, name: a.name, currency: a.currency, value: a.dad }));
@@ -92,7 +94,7 @@ export async function wealthTimeline(view: View, from = "2026-01") {
   if (!months.length) return { points: [] as WealthPointRow[], assumed: [] as string[] };
   const [movements, ledger] = await Promise.all([
     db.select({ accountId: t.transactions.accountId, date: t.transactions.date, amount: t.transactions.amount,
-      status: t.transactions.status, batchId: t.transactions.importBatchId, kind: t.transactions.kind }).from(t.transactions),
+      status: t.transactions.status, batchId: t.transactions.importBatchId, kind: t.transactions.kind, dedupeKey: t.transactions.dedupeKey }).from(t.transactions),
     custodyLedger(),
   ]);
   const accounts = [...view.items, ...view.otherAccounts].filter((a) => a.gross != null && a.date);
@@ -102,7 +104,9 @@ export async function wealthTimeline(view: View, from = "2026-01") {
   const points: WealthPointRow[] = [];
   for (const { month, end } of months) {
     const balances = accounts.map((a) => {
-      const b = balanceAt({ value: a.gross!, date: a.date! }, movements.filter((m) => m.accountId === a.id), end);
+      const txs = movements.filter((m) => m.accountId === a.id);
+      const b = balanceAt({ value: a.gross! - a.manualCash, date: a.date! }, txs, end);
+      if (a.kind === "cash" && a.source === "snapshot" && end > a.date!) b.value += manualCashAfterSnapshot(txs, a.date!, end);
       if (b.assumed && b.value) assumed.add(a.name);
       return { currency: a.currency, value: b.value, group: wealthGroup(a), name: a.name };
     });

@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { recordedBalance } from "../lib/wealth-math";
+import { manualCashAfterSnapshot, recordedBalance } from "../lib/wealth-math";
 import { custodyForm } from "../lib/allocations";
 
 const movement = { date: "2026-01-02", amount: "-15.00", kind: "normal", status: "confirmed", batchId: "batch" };
+test("cash snapshots include only later confirmed manually entered cash expenses", () => {
+  const rows = [
+    { date: "2026-11-02", amount: "-20.00", status: "confirmed", dedupeKey: "cash-manual:one" },
+    { date: "2026-11-05", amount: "-7.50", status: "confirmed", dedupeKey: "cash-manual:two" },
+    { date: "2026-11-06", amount: "-100.00", status: "pending", dedupeKey: "cash-manual:three" },
+    { date: "2026-11-03", amount: "-99.00", status: "confirmed", dedupeKey: "other" },
+  ];
+  assert.equal(manualCashAfterSnapshot(rows, "2026-11-02", "2026-11-04"), 0);
+  assert.equal(manualCashAfterSnapshot(rows, "2026-11-02", "2026-11-30"), -7.5);
+});
 test("missing openings are unknown, never a sum presented as a balance", () => {
   assert.equal(recordedBalance([movement], []).value, null);
 });
