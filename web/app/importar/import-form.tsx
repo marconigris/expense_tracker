@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { importAction } from "@/app/actions";
+import { StatementFileInput } from "@/app/statement-file-input";
 
 type AccountOption = { id: string; name: string; institution: string };
 
@@ -29,10 +30,7 @@ export function ImportForm({ accounts, selectedAccount }: { accounts: AccountOpt
             ))}
           </select>
         </label>
-        <label className="block text-sm">
-          <span className="text-muted">Extracto CSV</span>
-          <input name="file" type="file" accept=".csv,.txt" required className="mt-1 block w-full text-sm" />
-        </label>
+        <StatementFileInput allowText />
         <p className="text-xs text-muted">
           Si el archivo trae varias monedas (Revolut, Wise), cada movimiento va a la cuenta de esa moneda. Los PDF se
           importan desde la Mac con Codex.

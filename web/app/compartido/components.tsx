@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { addManualExpense, savePartnerRows, setPartnerRowsDiscarded, uploadPartnerCsv, type PartnerResult } from "./actions";
 import { formatDate, formatMoney } from "@/lib/format";
 import { DateInput } from "@/app/date-input";
+import { StatementFileInput } from "@/app/statement-file-input";
 import { PARTNER_AREA_LABELS, PRIVATE_PARTNER_AREAS } from "@/lib/partner-areas";
 import Link from "next/link";
 
@@ -111,17 +112,10 @@ export function ImportInbox({ rows }: { rows: InboxRow[] }) {
 
 export function CsvImport({ hasPending }: { hasPending: boolean }) {
   const [result, action, pending] = useActionState(uploadPartnerCsv, null);
-  const [fileName, setFileName] = useState("");
   const form = <form key={result?.requestId ?? "upload"} action={action} className="space-y-3 rounded-xl border border-line bg-card p-4">
     <label className="block text-sm"><span className="text-muted">Banco o tarjeta</span><input name="source" maxLength={100} required className={input} placeholder="Ej. Revolut" /></label>
     <label className="block text-sm"><span className="text-muted">Moneda si no figura en el archivo</span><select name="currency" defaultValue="BRL" className={input}><option value="BRL">BRL</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="ARS">ARS</option></select></label>
-    <div className="text-sm"><span className="text-muted">Archivo CSV</span>
-      <label className="relative mt-1 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg border border-accent px-4 py-3 font-medium text-accent focus-within:ring-2 focus-within:ring-accent">
-        Elegir archivo CSV
-        <input name="file" type="file" required aria-label="Elegir archivo CSV" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-      </label>
-      <p className="mt-1 break-all text-xs text-muted" aria-live="polite">{fileName || "Ningún archivo seleccionado"}</p>
-    </div>
+    <StatementFileInput />
     <button disabled={pending} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{pending ? "Leyendo…" : "Importar movimientos"}</button>
     <p className="text-xs text-muted">Si volvés a subir el mismo archivo, no se duplica nada.</p>
   </form>;
