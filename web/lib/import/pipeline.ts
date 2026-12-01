@@ -4,6 +4,7 @@ import { classifyPending } from "../classify";
 import { db, t } from "../db";
 import type { Account } from "../db/schema";
 import { convert, ensureRates } from "../fx";
+import { formatDate } from "../format";
 import { parseCsv, type ParsedRow } from "./csv";
 import { wiseCashbackRecognitionDate } from "../recognition-date";
 import { parseRevolutTaxReport } from "./revolut-tax";
@@ -77,7 +78,7 @@ export async function importRows(input: {
   for (const row of rows) {
     const account = routeRow(row, selected, siblings);
     if (!account) {
-      errors.push(`${row.date} ${row.description}: no hay cuenta ${selected.institution} en ${row.currency}`);
+      errors.push(`${formatDate(row.date)} ${row.description}: no hay cuenta ${selected.institution} en ${row.currency}`);
       continue;
     }
     const identity = [account.id, row.date, row.amount.toFixed(2), normalizeDescription(row.description)];

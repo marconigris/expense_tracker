@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { requireOwner } from "@/lib/auth";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { tarifaReport } from "@/lib/tarifa-report";
 
 export default function TarifaPage() {
@@ -20,7 +20,7 @@ async function Content() {
     </section>
     {pending > 0 && <Link href="/revisar" className="block rounded-xl border border-warn/40 bg-card p-3 text-sm">Lista parcial: hay {pending} movimientos del período sin revisar; no todos necesariamente son compartidos →</Link>}
     <section className="overflow-hidden rounded-xl border border-line bg-card"><h2 className="border-b border-line px-4 py-3 font-medium">Detalle · {rows.length} movimientos</h2>
-      <div className="divide-y divide-line">{rows.map((r) => <div key={r.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm"><div><p>{r.description}</p><p className="text-xs text-muted">{r.date} · {r.category ?? "Otros"} · pagó {r.paidBy === "marco" ? "Marco" : "Moni"}{r.account ? ` · ${r.account}` : ""}</p><p className="text-xs text-muted">{r.shares.length ? r.shares.map((s) => `${s.owner === "moni" ? "Moni" : s.owner === "marco" ? "Marco" : "Otro"}: ${formatMoney(Math.abs(Number(s.amount)), r.currency)}`).join(" · ") : `Reparto: Marco ${Math.round(Number(r.marcoShare) * 100)}% / Moni ${Math.round((1 - Number(r.marcoShare)) * 100)}%`}</p></div><span className="text-right tabular-nums">{formatMoney(-Number(r.amount), r.currency)} {r.currency}</span></div>)}</div>
+      <div className="divide-y divide-line">{rows.map((r) => <div key={r.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm"><div><p>{r.description}</p><p className="text-xs text-muted">{formatDate(r.date)} · {r.category ?? "Otros"} · pagó {r.paidBy === "marco" ? "Marco" : "Moni"}{r.account ? ` · ${r.account}` : ""}</p><p className="text-xs text-muted">{r.shares.length ? r.shares.map((s) => `${s.owner === "moni" ? "Moni" : s.owner === "marco" ? "Marco" : "Otro"}: ${formatMoney(Math.abs(Number(s.amount)), r.currency)}`).join(" · ") : `Reparto: Marco ${Math.round(Number(r.marcoShare) * 100)}% / Moni ${Math.round((1 - Number(r.marcoShare)) * 100)}%`}</p></div><span className="text-right tabular-nums">{formatMoney(-Number(r.amount), r.currency)} {r.currency}</span></div>)}</div>
     </section>
   </div>;
 }

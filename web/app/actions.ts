@@ -19,6 +19,7 @@ export async function importAction(_prev: ImportResult | null, form: FormData): 
     data: Buffer.from(await file.arrayBuffer()),
   });
   revalidatePath("/revisar");
+  revalidatePath("/importar");
   return result;
 }
 

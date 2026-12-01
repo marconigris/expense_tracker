@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requirePartner } from "@/lib/auth";
 import { db, t } from "@/lib/db";
 import { ensureRates } from "@/lib/fx";
+import { formatDate } from "@/lib/format";
 import { parseCsv } from "@/lib/import/csv";
 import { parsePartnerRevolut } from "@/lib/import/partner-revolut";
 import { isPartnerExpenseSpace, PARTNER_AREAS, partnerArea, partnerCsvKey, partnerSplit, validatePartnerExpense, type PartnerExpense } from "@/lib/partner-input";
@@ -35,7 +36,7 @@ async function addExpenses(userId: string, areaInput: string, percent: number, r
   const rate = (currency: string, date: string) => {
     if (currency === "USD") return 1;
     const match = fx.filter((r) => r.currency === currency && r.date <= date).at(-1);
-    if (!match || Date.parse(`${date}T00:00:00Z`) - Date.parse(`${match.date}T00:00:00Z`) > 7 * 86400_000 || !Number.isFinite(Number(match.usdPerUnit)) || Number(match.usdPerUnit) <= 0) throw new Error(`Falta la cotización de ${currency} para ${date}.`);
+    if (!match || Date.parse(`${date}T00:00:00Z`) - Date.parse(`${match.date}T00:00:00Z`) > 7 * 86400_000 || !Number.isFinite(Number(match.usdPerUnit)) || Number(match.usdPerUnit) <= 0) throw new Error(`Falta la cotización de ${currency} para ${formatDate(date)}.`);
     return Number(match.usdPerUnit);
   };
   const values = rows.map(({ expense, key, source }) => {

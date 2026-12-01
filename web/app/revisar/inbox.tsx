@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { confirmAction, confirmConfidentAction, type Decision } from "@/app/actions";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 
 export type InboxRow = {
   id: string;
@@ -154,7 +154,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
               className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 px-3 py-2.5 text-sm md:grid-cols-[6rem_1fr_9rem_15rem_auto] md:items-center ${isActive ? "bg-active" : ""}`}
             >
               <div className="text-xs text-muted md:text-sm">
-                {row.date.slice(5)} · <span className="md:hidden">{row.account}</span>
+                {formatDate(row.date)} · <span className="md:hidden">{row.account}</span>
                 <span className="hidden md:block">{row.account}</span>
               </div>
               <div className={`text-right tabular-nums md:order-3 ${row.amount < 0 ? "" : "text-pos"}`}>

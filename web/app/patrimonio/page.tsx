@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { VehicleForm } from "./vehicle-form";
 import { connection } from "next/server";
 import { requireOwner } from "@/lib/auth";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { wealthHistory, wealthTimeline, wealthView } from "@/lib/wealth";
 import { groupAccounts, type WealthBucket, type WealthLine } from "@/lib/wealth-math";
 import { WealthChart } from "./wealth-chart";
@@ -37,8 +37,8 @@ async function Content() {
       })}
     </div>
     {timeline.assumed.length > 0 && <p className="-mt-2 text-xs text-muted">Meses anteriores reconstruidos desde los movimientos importados. Sin movimientos, se toman con el saldo de hoy: {timeline.assumed.join(" · ")}.</p>}
-    <section className="rounded-xl border border-line bg-card p-4 text-sm"><h2 className="font-medium">Autos · tu parte</h2>{vehicles.length ? vehicles.map((v) => <p className="mt-2" key={v.id}>{v.name} · {Math.round(Number(v.share) * 100)}% · {Number(v.annualRate) * 100}% anual · desde {v.acquired.slice(0, 7)}</p>) : <p className="mt-2 text-muted">Todavía no hay autos cargados.</p>}</section>
-    <VehicleForm purchases={purchases.map((p) => ({ id: p.id, label: `${p.date} · ${p.description} · ${formatMoney(Math.abs(Number(p.amount)), p.currency)} ${p.currency}` }))} />
+    <section className="rounded-xl border border-line bg-card p-4 text-sm"><h2 className="font-medium">Autos · tu parte</h2>{vehicles.length ? vehicles.map((v) => <p className="mt-2" key={v.id}>{v.name} · {Math.round(Number(v.share) * 100)}% · {Number(v.annualRate) * 100}% anual · desde {formatDate(v.acquired)}</p>) : <p className="mt-2 text-muted">Todavía no hay autos cargados.</p>}</section>
+    <VehicleForm purchases={purchases.map((p) => ({ id: p.id, label: `${formatDate(p.date)} · ${p.description} · ${formatMoney(Math.abs(Number(p.amount)), p.currency)} ${p.currency}` }))} />
     <h2 className="pt-1 font-medium">Cuentas y fondos</h2>
     {groupAccounts(items).map((group) => <details key={group.region} className="group overflow-hidden rounded-xl border border-line bg-card">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 group-open:border-b group-open:border-line [&::-webkit-details-marker]:hidden">
@@ -50,7 +50,7 @@ async function Content() {
         <div className="divide-y divide-line">
           {accounts.map((item) => <div key={item.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
             <div className="min-w-0"><div className="font-medium">{item.name}</div>
-              <div className="text-xs text-muted">{item.value == null ? "Falta saldo inicial o valor actual" : `${item.source === "snapshot" ? "Valor registrado" : "Calculado desde saldo inicial"} · ${item.date}`}{item.later ? " · hay movimientos posteriores" : ""}</div>
+              <div className="text-xs text-muted">{item.value == null ? "Falta saldo inicial o valor actual" : `${item.source === "snapshot" ? "Valor registrado" : "Calculado desde saldo inicial"} · ${item.date ? formatDate(item.date) : ""}`}{item.later ? " · hay movimientos posteriores" : ""}</div>
               {item.dad > 0 && <p className="mt-1 text-xs text-muted">Saldo total {formatMoney(item.gross ?? 0, item.currency)} · {formatMoney(item.dad, item.currency)} de papá en custodia</p>}
               {item.notes && <p className="mt-1 max-w-2xl text-xs text-muted">{item.notes}</p>}
             </div>

@@ -6,16 +6,16 @@ import { importAction } from "@/app/actions";
 
 type AccountOption = { id: string; name: string; institution: string };
 
-export function ImportForm({ accounts }: { accounts: AccountOption[] }) {
+export function ImportForm({ accounts, selectedAccount }: { accounts: AccountOption[]; selectedAccount?: string }) {
   const [result, action, pending] = useActionState(importAction, null);
   const institutions = [...new Set(accounts.map((a) => a.institution))];
 
   return (
     <div className="space-y-4">
-      <form action={action} className="space-y-3 rounded-xl border border-line bg-card p-4">
+      <form id="subir" action={action} className="space-y-3 rounded-xl border border-line bg-card p-4">
         <label className="block text-sm">
           <span className="text-muted">Cuenta de origen</span>
-          <select name="accountId" required className="mt-1 block w-full rounded-md border border-line bg-bg px-2 py-1.5">
+          <select name="accountId" defaultValue={selectedAccount} required className="mt-1 block w-full rounded-md border border-line bg-bg px-2 py-1.5">
             {institutions.map((inst) => (
               <optgroup key={inst} label={inst}>
                 {accounts

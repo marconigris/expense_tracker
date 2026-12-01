@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, t } from "../db";
 import type { NewTransaction } from "../db/schema";
 import type { ImportResult } from "./pipeline";
+import { formatDate } from "../format";
 import type { TaxReport } from "./revolut-tax";
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -42,7 +43,7 @@ export async function importRevolutTax(report: TaxReport, filename: string, sele
       occurrence.set(key, nth);
       if (nth <= (existingCount.get(key) ?? 0)) { result.duplicates++; continue; }
       const rate = rates.find((r) => r.date <= row.date);
-      if (!rate || row.sourceAmountEur === undefined) return { ...result, imported: 0, errors: [`Falta conversión EUR/USD para ${row.date}`] };
+      if (!rate || row.sourceAmountEur === undefined) return { ...result, imported: 0, errors: [`Falta conversión EUR/USD para ${formatDate(row.date)}`] };
       const usd = group.currency === "USD" ? row.amount : row.sourceAmountEur * Number(rate.usdPerUnit);
       const baseKey = hash(key);
       rows.push({ accountId: account.id, date: row.date, description: row.description, amount: row.amount.toFixed(2),

@@ -2,7 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { addManualExpense, savePartnerRows, setPartnerRowsDiscarded, uploadPartnerCsv, type PartnerResult } from "./actions";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
+import { DateInput } from "@/app/date-input";
 import { PARTNER_AREA_LABELS, PRIVATE_PARTNER_AREAS } from "@/lib/partner-areas";
 
 const input = "block w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm";
@@ -25,7 +26,7 @@ export function ManualExpense({ today, initialRequestId }: { today: string; init
       <input type="hidden" name="requestId" value={requestId} />
       <label className="block text-sm"><span className="text-muted">Descripción</span><input name="description" maxLength={250} required className={input} placeholder="Ej. supermercado" /></label>
       <div className="grid grid-cols-2 gap-3"><label className="text-sm"><span className="text-muted">Monto</span><input name="amount" inputMode="decimal" required className={input} placeholder="0" /></label><label className="text-sm"><span className="text-muted">Moneda</span><select name="currency" defaultValue="USD" className={input}><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
-      <label className="block text-sm"><span className="text-muted">Fecha</span><input name="date" type="date" defaultValue={today} required className={input} /></label>
+      <label className="block text-sm"><span className="text-muted">Fecha (DD/MM/AA)</span><DateInput name="date" defaultValue={today} className={input} /></label>
       <ExpenseFields />
       <button disabled={pending} className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50">{pending ? "Guardando…" : "Guardar gasto"}</button>
       {result && <p role="status" className={`text-sm ${result.ok ? "text-pos" : "text-neg"}`}>{result.message}</p>}
@@ -78,7 +79,7 @@ export function ImportInbox({ rows }: { rows: InboxRow[] }) {
           <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggle(row.id)} className="mt-1 h-5 w-5 shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block break-words">{row.description}</span>
-            <span className="text-xs text-muted">{row.date} · {row.source}{row.suggestedArea && areaLabels[row.suggestedArea] ? ` · Antes: ${areaLabels[row.suggestedArea]}` : ""}</span>
+            <span className="text-xs text-muted">{formatDate(row.date)} · {row.source}{row.suggestedArea && areaLabels[row.suggestedArea] ? ` · Antes: ${areaLabels[row.suggestedArea]}` : ""}</span>
           </span>
         </label>
         <div className="shrink-0 text-right">
@@ -90,7 +91,7 @@ export function ImportInbox({ rows }: { rows: InboxRow[] }) {
     {discarded.length > 0 && <details className="rounded-xl border border-line bg-card p-3 text-sm">
       <summary className="cursor-pointer text-muted">Descartados ({discarded.length})</summary>
       <ul className="mt-2 divide-y divide-line">{discarded.map((row) => <li key={row.id} className="flex items-start justify-between gap-3 py-2">
-        <span className="min-w-0"><span className="block break-words">{row.description}</span><span className="text-xs text-muted">{row.date} · {formatMoney(row.amount, row.currency)} {row.currency}</span></span>
+        <span className="min-w-0"><span className="block break-words">{row.description}</span><span className="text-xs text-muted">{formatDate(row.date)} · {formatMoney(row.amount, row.currency)} {row.currency}</span></span>
         <button type="button" onClick={() => run([row.id], () => setPartnerRowsDiscarded([row.id], false))} className="shrink-0 py-1 text-xs text-accent">Recuperar</button>
       </li>)}</ul>
     </details>}
