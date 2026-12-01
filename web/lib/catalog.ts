@@ -79,9 +79,11 @@ export const ACCOUNTS: AccountSeed[] = [
 ];
 
 export const CATEGORIES: Record<string, string[]> = {
-  personal: ["Comida", "Restaurantes", "Transporte", "Vuelos", "Viajes", "Salud", "Ropa", "Suscripciones", "Educación", "Regalos", "Impuestos", "Otros"],
+  personal: ["Supermercado", "Restaurantes", "Transporte", "Vuelos", "Viajes", "Actividades", "Salud", "Ropa", "Suscripciones", "Educación", "Regalos", "Impuestos", "Otros"],
   business: ["Cobro cliente", "Retiro", "Ads", "Software", "Trainings", "Monotributo", "Comisiones", "Intereses a papá", "Otros"],
-  household: ["Alquiler", "Supermercado", "Restaurantes", "Servicios", "Transporte", "Vuelos", "Casa", "Otros"],
+  // "Vuelos" stays apart from "Transporte": household flights count as Marco's personal spending, not living cost.
+  // "Tricount" holds lump estimates imported from Tricount until they are split.
+  household: ["Alojamiento", "Supermercado", "Restaurantes", "Transporte", "Vuelos", "Casa y servicios", "Actividades", "Tricount", "Otros"],
   property: ["Aporte", "Distribución", "Mantenimiento", "Impuestos", "Otros"],
   investment: ["Intereses", "Rendimiento", "Comisiones"],
   custody: ["Intereses", "Intereses Ibiza", "Panamá", "Pago a papá", "Otros"],

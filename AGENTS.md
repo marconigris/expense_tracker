@@ -108,7 +108,13 @@ Next, in order:
 4. **Balances / net worth**: per-account opening balances (`kind = opening`) so the dashboard can show where money sits, minus custody. Yield per investment account (interest ÷ average balance).
 5. Charts (monthly bars), sign-out button, editing accounts/rules from the UI, Excel import.
 
-Open questions for Marco: business interest he pays his dad in cash — which business, and should it count against that business (proposed: yes)? Dad's 10-unit discrepancy above.
+Decided 2026-12-01:
+- The cash interest Marco pays his dad belongs to **Bora Vida** (`Intereses a papá`): 3% a year on the 10k dad lent, which Marco moved to himself but is dad's.
+- Categories were simplified. Household: Alojamiento, Supermercado, Restaurantes, Transporte, Vuelos (kept apart: counts as Marco's personal spending), Casa y servicios, Actividades, Tricount (lump estimates until split), Otros. Personal gained Actividades (kites, courses). `Clientes`/`Ingresos` were merged into `Cobro cliente`/`Retiro`. Duplicate per-account rules were merged into global ones.
+- Tarifa is part of the Europa stay; the separate Tarifa tab can go. Bunq Movimientos EUR and Revolut Pro USD stay active: Marco uploads them monthly.
+- The two June `Alojamiento` rows (+928 EUR Europa, −928 EUR Brasil) move a lodging cost that was inside Tricount Europa to Brasil; keep them.
+
+Open question for Marco: dad's 10-unit discrepancy above.
 
 ## Conventions
 
