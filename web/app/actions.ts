@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db, t } from "@/lib/db";
 import { importStatement, type ImportResult } from "@/lib/import/pipeline";
+import { partnerSplit } from "@/lib/partner-input";
+import { reviewPercent, type ReviewPercent } from "@/lib/review-split";
 
 export async function importAction(_prev: ImportResult | null, form: FormData): Promise<ImportResult> {
   await requireOwner();
@@ -29,6 +31,7 @@ export type Decision = {
   category: string | null;
   kind: "normal" | "transfer" | "settlement" | "opening" | "excluded" | "receivable";
   paidBy?: "marco" | "moni";
+  marcoPercent?: ReviewPercent;
   // Pattern to learn from this decision, e.g. "mercadona".
   rulePattern?: string;
 };
@@ -36,7 +39,23 @@ export type Decision = {
 export async function confirmAction(decisions: Decision[]) {
   const user = await requireOwner();
   for (const d of decisions) {
-    await db
+    await db.transaction(async (tx) => {
+      const [movement] = await tx.select().from(t.transactions).where(eq(t.transactions.id, d.id)).for("update");
+      if (!movement || movement.status === "confirmed") throw new Error("El movimiento ya fue confirmado o no existe. Actualizá la página.");
+      if (d.marcoPercent !== undefined) {
+        if (![0, 50, 100].includes(d.marcoPercent) || d.kind !== "normal" || !d.entityId || Number(movement.amount) >= 0) throw new Error("Elegí un reparto válido para el gasto.");
+        const [entity] = await tx.select().from(t.entities).where(eq(t.entities.id, d.entityId));
+        if (!entity || entity.kind !== "household" || !entity.sharedWithMoni) throw new Error("El reparto corresponde a un gasto compartido.");
+        const previous = await tx.select().from(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, d.id));
+        if (reviewPercent(Number(movement.amount), previous) === null) throw new Error("Este gasto tiene un reparto especial que no se puede modificar acá.");
+        const split = partnerSplit(-Number(movement.amount), d.marcoPercent);
+        await tx.delete(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, d.id));
+        await tx.insert(t.transactionAllocations).values([
+          { transactionId: d.id, owner: "marco", amount: split.marco },
+          { transactionId: d.id, owner: "moni", amount: split.moni },
+        ]);
+      }
+    await tx
       .update(t.transactions)
       .set({
         entityId: d.kind === "transfer" || d.kind === "excluded" ? null : d.entityId,
@@ -50,19 +69,20 @@ export async function confirmAction(decisions: Decision[]) {
 
     const pattern = d.rulePattern?.trim().toLowerCase();
     if (d.kind !== "excluded" && pattern && pattern.length >= 3) {
-      const [tx] = await db.select().from(t.transactions).where(eq(t.transactions.id, d.id));
-      await db.insert(t.rules).values({
+      await tx.insert(t.rules).values({
         pattern,
-        accountId: tx.accountId,
-        direction: Number(tx.amount) < 0 ? "out" : "in",
+        accountId: movement.accountId,
+        direction: Number(movement.amount) < 0 ? "out" : "in",
         entityId: d.kind === "transfer" ? null : d.entityId,
         category: d.kind === "transfer" ? null : d.category,
         kind: d.kind,
       });
     }
+    });
   }
   revalidatePath("/revisar");
   revalidatePath("/");
+  revalidatePath("/moni");
 }
 
 /** Accept every suggestion at or above `minConfidence` as it is. */

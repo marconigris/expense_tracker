@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { confirmAction, confirmConfidentAction, type Decision } from "@/app/actions";
 import { formatDate, formatMoney } from "@/lib/format";
+import type { ReviewPercent } from "@/lib/review-split";
 
 export type InboxRow = {
   id: string;
@@ -17,6 +18,9 @@ export type InboxRow = {
   category: string | null;
   confidence: number | null;
   suggestedBy: string | null;
+  marcoPercent: ReviewPercent | null;
+  splitChanged: boolean;
+  dirty: boolean;
 };
 
 export type InboxEntity = { id: string; name: string; kind: string; shortcut: string | null; categories: string[] };
@@ -39,6 +43,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
   const [active, setActive] = useState(0);
   const [learn, setLearn] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
   const entityById = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
   const confidentCount = rows.filter((r) => (r.confidence ?? 0) >= CONFIDENT).length;
 
@@ -50,7 +55,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
   }
 
   function update(id: string, patch: Partial<InboxRow>) {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch, confidence: 1, suggestedBy: "manual" } : r)));
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch, dirty: true } : r)));
   }
 
   function setEntity(row: InboxRow, entityId: string) {
@@ -84,12 +89,18 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
 
   function confirm(row: InboxRow) {
     if (row.kind !== "transfer" && row.kind !== "excluded" && !row.entityId) return;
-    setRows((rs) => rs.filter((r) => r.id !== row.id));
-    startTransition(() =>
-      confirmAction([
-        { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind, rulePattern: learn[row.id] || undefined },
-      ]),
-    );
+    setError("");
+    startTransition(async () => {
+      try {
+        await confirmAction([
+          { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind, rulePattern: learn[row.id] || undefined,
+            ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && entityById.get(row.entityId)?.kind === "household" ? { marcoPercent: row.marcoPercent } : {}) },
+        ]);
+        setRows((rs) => rs.filter((r) => r.id !== row.id));
+      } catch {
+        setError("No se pudo confirmar el movimiento. Actualizá la página y revisá el reparto.");
+      }
+    });
   }
 
   useEffect(() => {
@@ -124,7 +135,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
           <Kbd>Enter</Kbd> confirmar
         </p>
         <button
-          disabled={pending || confidentCount === 0}
+          disabled={pending || confidentCount === 0 || rows.some((r) => r.dirty)}
           onClick={() => {
             setRows((rs) => rs.filter((r) => (r.confidence ?? 0) < CONFIDENT));
             startTransition(() => confirmConfidentAction(CONFIDENT));
@@ -134,6 +145,8 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
           Confirmar seguros ({confidentCount})
         </button>
       </div>
+      {rows.some((r) => r.dirty) && <p className="text-xs text-muted">Confirmá los movimientos editados individualmente antes de usar «Confirmar seguros».</p>}
+      {error && <p role="alert" className="text-sm text-neg">{error}</p>}
 
       <div className="flex flex-wrap gap-1.5 text-xs">
         {entities.map((e) => (
@@ -206,6 +219,20 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
                   ✓
                 </button>
               </div>
+              {row.kind === "normal" && row.amount < 0 && entity?.kind === "household" && (
+                <label className="col-span-2 flex items-center gap-2 text-xs text-muted md:order-6 md:col-span-5">
+                  Reparto
+                  <select aria-label={`Reparto de ${row.description}`} value={row.marcoPercent ?? "custom"} disabled={row.marcoPercent === null}
+                    onChange={(e) => update(row.id, { marcoPercent: Number(e.target.value) as ReviewPercent, splitChanged: true })}
+                    className="rounded-md border border-line bg-bg px-2 py-1 text-fg">
+                    {row.marcoPercent === null && <option value="custom" disabled>Reparto especial existente</option>}
+                    <option value={50}>Mitad cada uno</option>
+                    <option value={100}>100 % mío</option>
+                    <option value={0}>100 % Moni</option>
+                  </select>
+                  {row.marcoPercent === null && <span>Se conserva el reparto existente.</span>}
+                </label>
+              )}
               {isActive && learn[row.id] !== undefined && (
                 <label className="col-span-2 flex items-center gap-2 text-xs text-muted md:order-6 md:col-span-5">
                   Recordar para descripciones que contengan
