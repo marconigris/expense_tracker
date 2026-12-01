@@ -54,9 +54,11 @@ export const ACCOUNTS: AccountSeed[] = [
   { slug: "revolut-pro-usd", name: "Revolut Pro USD", institution: "Revolut", currency: "USD", kind: "bank", defaultEntity: null, hint: "Cuenta Pro en dólares: revisar la titularidad y el negocio de cada operación." },
   { slug: "brubank-ars", name: "Brubank ARS", institution: "Brubank", currency: "ARS", kind: "bank", defaultEntity: "coaching", hint: "Cobros de coaching de clientes de Argentina, impuestos y trainings del negocio, algunos pagos en Brasil." },
   { slug: "brubank-usd", name: "Brubank USD", institution: "Brubank", currency: "USD", kind: "bank", defaultEntity: "coaching", hint: "Cobros de coaching de clientes de Argentina en dólares." },
-  { slug: "arq-ars", name: "ARQ ARS", institution: "ARQ", currency: "ARS", kind: "bank", defaultEntity: "personal", hint: "Cuenta en pesos de Garpa, con recargas y retiros entre cuentas propias y conversiones a USDc." },
-  { slug: "arq-usd", name: "ARQ USDc", institution: "ARQ", currency: "USDC", kind: "bank", defaultEntity: "coaching", hint: "Dólares digitales: pagos de tarjeta, conversiones desde pesos y algunos pagos en Brasil." },
-  { slug: "arq-ahorro-usdc", name: "ARQ Ahorro USDc", institution: "ARQ", currency: "USDC", kind: "savings", defaultEntity: "inversiones", hint: "Cuenta remunerada de ARQ; recibe y devuelve fondos de ARQ USDc." },
+  { slug: "arq-ars", name: "ARQ ARS", institution: "ARQ", currency: "ARS", kind: "bank", defaultEntity: "personal", hint: "Cuenta en pesos de Garpa, con recargas y retiros entre cuentas propias y conversiones a dólares digitales." },
+  // ARQ renamed this balance from USDc to USDs. Keep the historical accounting currency
+  // so existing transactions, balances and transfers remain in the same account.
+  { slug: "arq-usd", name: "ARQ USDs", institution: "ARQ", currency: "USDC", kind: "bank", defaultEntity: "coaching", hint: "Dólares digitales USDs, antes USDc: pagos de tarjeta, conversiones desde pesos y algunos pagos en Brasil." },
+  { slug: "arq-ahorro-usdc", name: "ARQ Ahorro USDc", institution: "ARQ", currency: "USDC", kind: "savings", defaultEntity: "inversiones", hint: "Cuenta remunerada de ARQ; recibe y devuelve fondos de la cuenta de dólares digitales de ARQ." },
   { slug: "cocos-usd", name: "Cocos USD", institution: "Cocos", currency: "USD", kind: "broker", defaultEntity: "inversiones", hint: "Inversión. A veces se pagan cosas del coaching o de la vida en Brasil." },
   { slug: "cocos-ars", name: "Cocos ARS", institution: "Cocos", currency: "ARS", kind: "broker", defaultEntity: "inversiones", hint: "Inversión. A veces se pagan cosas del coaching o de la vida en Brasil." },
   { slug: "cocos-fci-dolares-plus", name: "Cocos Dólares Plus", institution: "Cocos", currency: "USD", kind: "savings", defaultEntity: "inversiones", hint: "Fondo común en dólares; las suscripciones y rescates son movimientos de capital." },
