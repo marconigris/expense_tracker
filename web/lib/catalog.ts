@@ -79,9 +79,9 @@ export const ACCOUNTS: AccountSeed[] = [
 ];
 
 export const CATEGORIES: Record<string, string[]> = {
-  personal: ["Comida", "Restaurantes", "Transporte", "Viajes", "Salud", "Ropa", "Suscripciones", "Educación", "Regalos", "Impuestos", "Otros"],
+  personal: ["Comida", "Restaurantes", "Transporte", "Vuelos", "Viajes", "Salud", "Ropa", "Suscripciones", "Educación", "Regalos", "Impuestos", "Otros"],
   business: ["Cobro cliente", "Retiro", "Ads", "Software", "Trainings", "Monotributo", "Comisiones", "Intereses a papá", "Otros"],
-  household: ["Alquiler", "Supermercado", "Restaurantes", "Servicios", "Transporte", "Casa", "Otros"],
+  household: ["Alquiler", "Supermercado", "Restaurantes", "Servicios", "Transporte", "Vuelos", "Casa", "Otros"],
   property: ["Aporte", "Distribución", "Mantenimiento", "Impuestos", "Otros"],
   investment: ["Intereses", "Rendimiento", "Comisiones"],
   custody: ["Intereses", "Intereses Ibiza", "Panamá", "Pago a papá", "Otros"],

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { formatMoney } from "@/lib/format";
 import { custodyBalances, monthlySummary, pendingCount, propertyYields, receivableBalances, type Currency } from "@/lib/reports";
 import { recordedMonthlyAverage } from "@/lib/monthly-average";
+import { spendingBreakdown, type SpendingLine } from "@/lib/spending-breakdown";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
@@ -30,7 +31,9 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
     receivableBalances(currency),
   ]);
 
-  const { months: reportMonths, count: n, income: avgIncome, spending: avgSpending } = recordedMonthlyAverage(months);
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const completedMonths = months.filter((m) => m.month < currentMonth);
+  const { months: reportMonths, count: n, income: avgIncome, spending: avgSpending } = recordedMonthlyAverage(completedMonths);
   const periodIncome = reportMonths.reduce((sum, month) => sum + month.income, 0);
   const periodSpending = reportMonths.reduce((sum, month) => sum + month.spending, 0);
   const totals = (key: "bySource" | "bySpend") => {
@@ -88,7 +91,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
 
       <div className="grid gap-4 md:grid-cols-2">
         <Breakdown title="De dónde viene" rows={totals("bySource")} months={n} money={money} />
-        <Breakdown title="En qué se va (tu parte)" rows={totals("bySpend")} months={n} money={money} />
+        <SpendingBreakdown rows={spendingBreakdown(reportMonths, months, currentMonth, n)} money={money} />
       </div>
 
       <section className="overflow-x-auto rounded-xl border border-line bg-card">
@@ -102,7 +105,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
             </tr>
           </thead>
           <tbody>
-            {[...months].reverse().map((m) => (
+            {[...completedMonths].reverse().map((m) => (
               <tr key={m.month} className="border-b border-line last:border-0">
                 <td className="px-3 py-1.5">{MONTH.format(new Date(`${m.month}-01T00:00:00Z`))}</td>
                 <td className="px-3 py-1.5 text-right">{money(m.income)}</td>
@@ -152,6 +155,20 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">)
       </div>
     </div>
   );
+}
+
+function SpendingBreakdown({ rows, money }: { rows: SpendingLine[]; money: (value: number) => string }) {
+  const max = Math.max(1, ...rows.map((row) => Math.abs(row.total)));
+  return <section className="rounded-xl border border-line bg-card p-4 text-sm">
+    <h2 className="mb-2 font-medium">En qué se va (tu parte)</h2>
+    {rows.length === 0 && <p className="text-muted">Sin movimientos confirmados todavía.</p>}
+    {rows.map((row) => <div key={row.name} className="py-1">
+      <div className="flex justify-between gap-3"><span>{row.name}</span><span className="text-right tabular-nums">{money(row.total / row.months)}/mes <span className="text-muted">· {money(row.total)}</span></span></div>
+      <p className="text-xs text-muted">{row.months} {row.months === 1 ? "mes" : "meses"}{row.currentIncluded ? " · incluye diciembre en curso" : ""}</p>
+      <div className="mt-1 h-1.5 rounded bg-line"><div className="h-1.5 rounded bg-accent" style={{ width: `${Math.abs(row.total) / max * 100}%` }} /></div>
+      {row.details && row.details.length > 0 && <details className="mt-1 text-xs text-muted"><summary className="cursor-pointer">Ver categorías</summary>{row.details.map(([name, total]) => <div key={name} className="flex justify-between gap-3 py-0.5"><span>{name}</span><span className="tabular-nums">{money(total / row.months)}/mes · {money(total)}</span></div>)}</details>}
+    </div>)}
+  </section>;
 }
 
 function Breakdown({ title, rows, months, money }: { title: string; rows: [string, number][]; months: number; money: (v: number) => string }) {

@@ -4,6 +4,7 @@ import { db, t } from "./db";
 import type { Entity } from "./db/schema";
 import { convert } from "./fx";
 import { vehicleValue } from "./vehicle-math";
+import { householdSpendingBucket } from "./spending-breakdown";
 
 export type Currency = "USD" | "EUR";
 
@@ -13,6 +14,7 @@ export type MonthSummary = {
   spending: number; // Marco's consumption, positive number
   bySource: Record<string, number>;
   bySpend: Record<string, number>;
+  personalDetail: Record<string, number>;
   hasActivity: boolean;
   missingVehicleFx: boolean;
 };
@@ -56,6 +58,7 @@ export async function monthlySummary(currency: Currency, months = 12) {
       entityId: t.transactions.entityId,
       original: t.transactions.amount,
       converted: amount,
+      category: t.transactions.category,
     })
     .from(t.transactions)
     .where(
@@ -75,9 +78,9 @@ export async function monthlySummary(currency: Currency, months = 12) {
   const byId = new Map(entities.map((e) => [e.id, e]));
 
   const summaries = new Map<string, MonthSummary>();
-  for (let i = months; i >= 1; i--) {
+  for (let i = months; i >= 0; i--) {
     const month = monthsAgo(i).slice(0, 7);
-    if (`${month}-01` >= from) summaries.set(month, { month, income: 0, spending: 0, bySource: {}, bySpend: {}, hasActivity: false, missingVehicleFx: false });
+    if (`${month}-01` >= from) summaries.set(month, { month, income: 0, spending: 0, bySource: {}, bySpend: {}, personalDetail: {}, hasActivity: false, missingVehicleFx: false });
   }
 
   const add = (bucket: Record<string, number>, key: string, v: number) => (bucket[key] = (bucket[key] ?? 0) + v);
@@ -104,11 +107,12 @@ export async function monthlySummary(currency: Currency, months = 12) {
         if (value > 0) add(s.bySource, e.name, value);
         break;
       case "personal":
-        if (value < 0) add(s.bySpend, e.name, -value);
+        if (value < 0) { add(s.bySpend, e.name, -value); add(s.personalDetail, r.category ?? "Otros", -value); }
         if (value > 0) add(s.bySource, "Otros ingresos", value);
         break;
       case "household":
-        add(s.bySpend, e.name, -value);
+        add(s.bySpend, householdSpendingBucket(e.name, r.category), -value);
+        if (r.category === "Vuelos") add(s.personalDetail, "Vuelos", -value);
         break;
     }
   }
@@ -119,7 +123,7 @@ export async function monthlySummary(currency: Currency, months = 12) {
       if (!depreciation) continue;
       const converted = await convert(depreciation, vehicle.currency, `${s.month}-28`);
       const amount = currency === "USD" ? converted.amountUsd : converted.amountEur;
-      if (amount != null) { add(s.bySpend, "Auto · amortización", Number(amount)); s.hasActivity = true; }
+      if (amount != null) { add(s.bySpend, "Personal", Number(amount)); add(s.personalDetail, "Amortización de autos", Number(amount)); s.hasActivity = true; }
       else s.missingVehicleFx = true;
     }
   }
