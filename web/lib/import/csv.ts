@@ -75,6 +75,9 @@ export function parseDate(raw: string | undefined): string | null {
 }
 
 export function parseCsv(text: string): { rows: ParsedRow[]; format: string; errors: string[] } {
+  if (/^\uFEFF?(?:ARS|USDs|USDc) account statement\s*$/im.test(text.split(/\r?\n/, 1)[0])) {
+    return parseArqStatement(text);
+  }
   const { data } = Papa.parse<string[]>(text.trim(), { skipEmptyLines: true });
   const headerIndex = data.findIndex((r) => findColumn(r, COLUMNS.date) >= 0);
   if (headerIndex < 0) return { rows: [], format: "unknown", errors: ["No encontré una columna de fecha"] };
@@ -118,4 +121,28 @@ export function parseCsv(text: string): { rows: ParsedRow[]; format: string; err
     });
   }
   return { rows, format, errors };
+}
+
+/** ARQ prepends account metadata to its semicolon-delimited statement. */
+function parseArqStatement(text: string): { rows: ParsedRow[]; format: string; errors: string[] } {
+  const { data } = Papa.parse<string[]>(text.replace(/^\uFEFF/, "").trim(), { delimiter: ";", skipEmptyLines: true });
+  const headerIndex = data.findIndex((r) => r.some((c) => norm(c) === "completed at (utc)") && r.some((c) => /^(ars|usds|usdc) amount$/i.test(c.trim())));
+  if (headerIndex < 0) return { rows: [], format: "arq", errors: ["No encontré las columnas del extracto de ARQ"] };
+  const header = data[headerIndex].map(norm);
+  const dateCol = header.indexOf("completed at (utc)");
+  const typeCol = header.indexOf("type");
+  const descriptionCol = header.indexOf("description");
+  const amountCol = header.findIndex((h) => /^(ars|usds|usdc) amount$/.test(h));
+  const rows: ParsedRow[] = [];
+  const errors: string[] = [];
+  for (const [i, record] of data.slice(headerIndex + 1).entries()) {
+    const date = parseDate(record[dateCol]);
+    const amount = parseAmount(record[amountCol]);
+    if (!date || amount === null) {
+      errors.push(`Fila ${headerIndex + i + 2}: no pude leer fecha o monto`);
+      continue;
+    }
+    rows.push({ date, amount, description: [record[typeCol]?.trim(), record[descriptionCol]?.trim()].filter(Boolean).join(" — ") });
+  }
+  return { rows, format: "arq", errors };
 }

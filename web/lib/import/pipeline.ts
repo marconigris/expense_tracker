@@ -41,6 +41,14 @@ export async function importStatement(input: { accountId: string; filename: stri
   const taxReport = parseRevolutTaxReport(contents);
   if (taxReport) return importRevolutTax(taxReport, input.filename, input.accountId);
   const { rows, format, errors } = parseCsv(contents);
+  if (format === "arq") {
+    const [selected] = await db.select().from(t.accounts).where(eq(t.accounts.id, input.accountId));
+    const pesosStatement = /^\uFEFF?ARS account statement/im.test(contents);
+    if (!selected || selected.institution !== "ARQ" || (pesosStatement ? selected.currency !== "ARS" : !["USD", "USDC", "USDT"].includes(selected.currency))) {
+      return { batchId: null, format, imported: 0, duplicates: 0, errors: ["Elegí la cuenta ARQ que corresponda a la moneda del extracto."] };
+    }
+  }
+  if (rows.length === 0 && errors.length === 0) errors.push("El extracto no contiene movimientos.");
   return importRows({ accountId: input.accountId, filename: input.filename, format, rows, errors });
 }
 
