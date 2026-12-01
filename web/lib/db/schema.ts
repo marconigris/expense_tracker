@@ -142,6 +142,14 @@ export const transactionAllocations = pgTable(
   (t) => [uniqueIndex("tx_allocation_owner_idx").on(t.transactionId, t.owner)],
 );
 
+// Category breakdowns describe one bank movement; they are not additional movements.
+export const transactionCategoryParts = pgTable("transaction_category_parts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transactionId: uuid("transaction_id").notNull().references(() => transactions.id, { onDelete: "cascade" }),
+  category: text("category").notNull(),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+}, (t) => [uniqueIndex("tx_category_part_idx").on(t.transactionId, t.category)]);
+
 // Partner-owned expense records are kept outside Marco's ledger when personal.
 // Shared entries also link to exactly one transaction in the joint ledger.
 export const partnerExpenses = pgTable("partner_expenses", {

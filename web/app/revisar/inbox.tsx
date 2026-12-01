@@ -21,6 +21,7 @@ export type InboxRow = {
   marcoPercent: ReviewPercent | null;
   splitChanged: boolean;
   dirty: boolean;
+  categoryParts: { category: string; amount: number }[];
 };
 
 export type InboxEntity = { id: string; name: string; kind: string; shortcut: string | null; categories: string[] };
@@ -45,7 +46,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const entityById = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
-  const confidentCount = rows.filter((r) => (r.confidence ?? 0) >= CONFIDENT).length;
+  const confidentCount = rows.filter((r) => (r.confidence ?? 0) >= CONFIDENT && r.categoryParts.length === 0).length;
 
   // Take fresh server rows after a revalidation, without an effect.
   const [seen, setSeen] = useState(initial);
@@ -137,7 +138,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
         <button
           disabled={pending || confidentCount === 0 || rows.some((r) => r.dirty)}
           onClick={() => {
-            setRows((rs) => rs.filter((r) => (r.confidence ?? 0) < CONFIDENT));
+            setRows((rs) => rs.filter((r) => (r.confidence ?? 0) < CONFIDENT || r.categoryParts.length > 0));
             startTransition(() => confirmConfidentAction(CONFIDENT));
           }}
           className="rounded-lg bg-accent px-3 py-1.5 font-medium text-white disabled:opacity-40"
@@ -181,6 +182,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
               </div>
               <div className="col-span-2 flex gap-1.5 md:order-4 md:col-span-1">
                 <select
+                  disabled={row.categoryParts.length > 0}
                   value={row.kind === "transfer" || row.kind === "excluded" ? row.kind : (row.entityId ?? "")}
                   onChange={(e) =>
                     e.target.value === "transfer" ? setTransfer(row) : e.target.value === "excluded" ? setExcluded(row) : setEntity(row, e.target.value)
@@ -196,7 +198,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
                     </option>
                   ))}
                 </select>
-                {row.kind !== "transfer" && row.kind !== "excluded" && entity && (
+                {row.kind !== "transfer" && row.kind !== "excluded" && entity && row.categoryParts.length === 0 && (
                   <select
                     value={row.category ?? ""}
                     onChange={(e) => setCategory(row, e.target.value)}
@@ -209,6 +211,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
                   </select>
                 )}
               </div>
+              {row.categoryParts.length > 0 && <p className="col-span-2 text-xs text-muted md:order-6 md:col-span-5">Desglose: {row.categoryParts.map((part) => `${part.category} ${formatMoney(Math.abs(part.amount), row.currency)}`).join(" · ")}</p>}
               <div className="col-span-2 flex items-center justify-end gap-2 md:order-5 md:col-span-1">
                 <Confidence value={row.confidence} source={row.suggestedBy} />
                 <button

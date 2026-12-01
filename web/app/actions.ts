@@ -42,6 +42,8 @@ export async function confirmAction(decisions: Decision[]) {
     await db.transaction(async (tx) => {
       const [movement] = await tx.select().from(t.transactions).where(eq(t.transactions.id, d.id)).for("update");
       if (!movement || movement.status === "confirmed") throw new Error("El movimiento ya fue confirmado o no existe. Actualizá la página.");
+      const parts = await tx.select().from(t.transactionCategoryParts).where(eq(t.transactionCategoryParts.transactionId, d.id));
+      if (parts.length && (d.entityId !== movement.entityId || d.kind !== movement.kind || d.category !== movement.category || parts.reduce((sum, part) => sum + Math.round(Number(part.amount) * 100), 0) !== Math.round(Number(movement.amount) * 100))) throw new Error("Este movimiento tiene un desglose de categorías que debe conservarse.");
       if (d.marcoPercent !== undefined) {
         if (![0, 50, 100].includes(d.marcoPercent) || d.kind !== "normal" || !d.entityId || Number(movement.amount) >= 0) throw new Error("Elegí un reparto válido para el gasto.");
         const [entity] = await tx.select().from(t.entities).where(eq(t.entities.id, d.entityId));
@@ -91,7 +93,7 @@ export async function confirmConfidentAction(minConfidence: number) {
   await db
     .update(t.transactions)
     .set({ status: "confirmed" })
-    .where(and(eq(t.transactions.status, "suggested"), sql`${t.transactions.confidence} >= ${minConfidence}`));
+    .where(and(eq(t.transactions.status, "suggested"), sql`${t.transactions.confidence} >= ${minConfidence}`, sql`not exists (select 1 from ${t.transactionCategoryParts} where ${t.transactionCategoryParts.transactionId} = ${t.transactions.id})`));
   revalidatePath("/revisar");
   revalidatePath("/");
 }
