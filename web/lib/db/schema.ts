@@ -208,6 +208,8 @@ export const rules = pgTable("rules", {
   entityId: uuid("entity_id").references(() => entities.id),
   category: text("category"),
   kind: txKind("kind").notNull().default("normal"),
+  // Marco's share for expenses this rule matches (0, 50 or 100); null keeps the entity's default.
+  marcoPercent: integer("marco_percent"),
   hits: integer("hits").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

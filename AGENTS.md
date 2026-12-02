@@ -104,7 +104,7 @@ Wise USD Main January–October 2026 has been imported for review; it mixes Marc
 Next, in order:
 1. **Monthly imports.** November is complete for Revolut, Brubank and ARQ; Wise, Bunq (both accounts) and Cocos are still missing. Bunq Movimientos EUR and Revolut Pro USD are uploaded monthly even when nearly empty.
 2. **Migrate v1 data** from Google Sheets (prod spreadsheet; staging id `1qv2AF8aF-Cq0pBtD9igCQP76Kj7vDq4yq06tCQZgcKg` is NOT prod). v1 schema: 17 columns (`Date, Amount, Type, Category, Description, Currency Amount, Currency, User, Marco Split %, Moni Split %, Account, Scope, Source, Import Batch ID, External ID, Reconciled, Match ID`); v1 split columns mean *who paid*, not who owes. Map v1 projects: Cabarete → Vida Cabarete, Hymerlife → archived (sold), Cash USD/EUR/USDT → accounts, Coaching/Bora Vida/Adventure Planning → entities. Find where v1 data stops (last seen ~2026-03-22, unverified).
-3. **Rules that carry a split** (proposed): a learned rule can set entity/category but not a 50/50 split with Moni, so shared flights or gear matched by a rule look 100% Marco's and "Confirmar seguros" could confirm them unsplit.
+3. Rules carry an optional split (`rules.marco_percent`): classification writes the allocations and a rule learned in Revisar stores the split chosen there. Shared flights use 50/50 rules (TAP, Gol).
 4. **Moni's monthly view** (`/compartido`, "Tus gastos por mes") reads shared spaces only, so her half of Personal rows split with her (flights, paragliding) is missing there. The balance does include them.
 5. Yield per investment account, a "Pago de Moni" option in Revisar, sign-out, editing accounts/rules from the UI.
 

@@ -76,6 +76,9 @@ export async function confirmAction(decisions: Decision[]) {
 
     const pattern = d.rulePattern?.trim().toLowerCase();
     if (d.kind !== "excluded" && pattern && pattern.length >= 3) {
+      // The rule remembers the split chosen here, so the next matching expense arrives already split.
+      const saved = d.kind === "normal" && Number(movement.amount) < 0
+        ? await tx.select().from(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, d.id)) : [];
       await tx.insert(t.rules).values({
         pattern,
         accountId: movement.accountId,
@@ -83,6 +86,7 @@ export async function confirmAction(decisions: Decision[]) {
         entityId: d.kind === "transfer" ? null : d.entityId,
         category: d.kind === "transfer" ? null : d.category,
         kind: d.kind,
+        marcoPercent: saved.length ? reviewPercent(Number(movement.amount), saved) : null,
       });
     }
     }

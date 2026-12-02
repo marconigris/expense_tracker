@@ -4,6 +4,7 @@ import { CATEGORIES } from "./catalog";
 import { db, t } from "./db";
 import type { Rule, Transaction } from "./db/schema";
 import { shiftDate } from "./fx";
+import { ruleSplit } from "./review-split";
 
 const TRANSFER_WINDOW_DAYS = 3;
 // Legs in the same currency must match almost exactly; across currencies allow the FX spread.
@@ -70,11 +71,17 @@ export async function classifyPending(ids?: string[]) {
   txs = txs.filter((tx) => !transfers.has(tx.id));
 
   const rules = await db.select().from(t.rules);
+  const entityKind = new Map((await db.select({ id: t.entities.id, kind: t.entities.kind }).from(t.entities)).map((e) => [e.id, e.kind]));
   const byRule = new Set<string>();
   for (const tx of txs) {
     const rule = matchRule(tx, rules);
     if (!rule) continue;
     await suggest(tx.id, { entityId: rule.entityId, category: rule.category, kind: rule.kind, confidence: 0.9, suggestedBy: "rule" });
+    const split = ruleSplit(rule, Number(tx.amount), rule.entityId ? entityKind.get(rule.entityId) : undefined);
+    if (split) {
+      await db.delete(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, tx.id));
+      if (split.length) await db.insert(t.transactionAllocations).values(split.map((a) => ({ ...a, transactionId: tx.id })));
+    }
     await db.update(t.rules).set({ hits: sql`${t.rules.hits} + 1` }).where(eq(t.rules.id, rule.id));
     byRule.add(tx.id);
   }
