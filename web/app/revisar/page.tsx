@@ -57,6 +57,7 @@ async function Content() {
         confidence: tx.confidence,
         suggestedBy: tx.suggestedBy,
         marcoPercent: reviewPercent(Number(tx.amount), allocations.filter((a) => a.transactionId === tx.id)),
+        hasSplit: allocations.some((a) => a.transactionId === tx.id),
         splitChanged: false,
         dirty: false,
         categoryParts: parts.filter((p) => p.transactionId === tx.id).map((p) => ({ category: p.category, amount: Number(p.amount) })),

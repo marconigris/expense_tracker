@@ -19,6 +19,7 @@ export type InboxRow = {
   confidence: number | null;
   suggestedBy: string | null;
   marcoPercent: ReviewPercent | null;
+  hasSplit: boolean;
   splitChanged: boolean;
   dirty: boolean;
   categoryParts: { category: string; amount: number }[];
@@ -27,6 +28,7 @@ export type InboxRow = {
 export type InboxEntity = { id: string; name: string; kind: string; shortcut: string | null; categories: string[] };
 
 const CONFIDENT = 0.85;
+const splittable = (kind: string | undefined) => kind === "household" || kind === "personal";
 
 /** "COMPRA MERCADONA 1234 VALENCIA" -> "compra mercadona" (editable before saving). */
 function guessPattern(description: string) {
@@ -93,7 +95,12 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
   function decision(row: InboxRow, includeRule: boolean): Decision {
     return { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind,
       ...(includeRule && learn[row.id] ? { rulePattern: learn[row.id] } : {}),
-      ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && entityById.get(row.entityId)?.kind === "household" ? { marcoPercent: row.marcoPercent } : {}) };
+      ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && splittable(entityById.get(row.entityId)?.kind) ? { marcoPercent: row.marcoPercent } : {}) };
+  }
+
+  /** Without a saved split, shared spaces start at half each and Personal at 100 % Marco's. */
+  function shownPercent(row: InboxRow, kind: string | undefined): ReviewPercent | null {
+    return row.splitChanged || row.hasSplit ? row.marcoPercent : kind === "personal" ? 100 : 50;
   }
 
   function confirm(row: InboxRow) {
@@ -245,18 +252,18 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
                   ✓
                 </button>
               </div>
-              {row.kind === "normal" && row.amount < 0 && entity?.kind === "household" && (
+              {row.kind === "normal" && row.amount < 0 && splittable(entity?.kind) && (
                 <label className="col-span-2 flex items-center gap-2 text-xs text-muted md:order-6 md:col-span-5">
                   Reparto
-                  <select aria-label={`Reparto de ${row.description}`} value={row.marcoPercent ?? "custom"} disabled={row.marcoPercent === null}
+                  <select aria-label={`Reparto de ${row.description}`} value={shownPercent(row, entity?.kind) ?? "custom"} disabled={shownPercent(row, entity?.kind) === null}
                     onChange={(e) => update(row.id, { marcoPercent: Number(e.target.value) as ReviewPercent, splitChanged: true })}
                     className="rounded-md border border-line bg-bg px-2 py-1 text-fg">
-                    {row.marcoPercent === null && <option value="custom" disabled>Reparto especial existente</option>}
+                    {shownPercent(row, entity?.kind) === null && <option value="custom" disabled>Reparto especial existente</option>}
                     <option value={50}>Mitad cada uno</option>
                     <option value={100}>100 % mío</option>
                     <option value={0}>100 % Moni</option>
                   </select>
-                  {row.marcoPercent === null && <span>Se conserva el reparto existente.</span>}
+                  {shownPercent(row, entity?.kind) === null && <span>Se conserva el reparto existente.</span>}
                 </label>
               )}
               {isActive && learn[row.id] !== undefined && (

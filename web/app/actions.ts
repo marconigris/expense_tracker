@@ -48,15 +48,19 @@ export async function confirmAction(decisions: Decision[]) {
       if (d.marcoPercent !== undefined) {
         if (![0, 50, 100].includes(d.marcoPercent) || d.kind !== "normal" || !d.entityId || Number(movement.amount) >= 0) throw new Error("Elegí un reparto válido para el gasto.");
         const [entity] = await tx.select().from(t.entities).where(eq(t.entities.id, d.entityId));
-        if (!entity || entity.kind !== "household" || !entity.sharedWithMoni) throw new Error("El reparto corresponde a un gasto compartido.");
+        // Shared spaces split by default; a Personal expense is Marco's unless it is explicitly split with Moni.
+        const personal = entity?.kind === "personal";
+        if (!entity || !(personal || (entity.kind === "household" && entity.sharedWithMoni))) throw new Error("El reparto corresponde a un gasto compartido o personal.");
         const previous = await tx.select().from(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, d.id));
         if (reviewPercent(Number(movement.amount), previous) === null) throw new Error("Este gasto tiene un reparto especial que no se puede modificar acá.");
-        const split = partnerSplit(-Number(movement.amount), d.marcoPercent);
         await tx.delete(t.transactionAllocations).where(eq(t.transactionAllocations.transactionId, d.id));
-        await tx.insert(t.transactionAllocations).values([
-          { transactionId: d.id, owner: "marco", amount: split.marco },
-          { transactionId: d.id, owner: "moni", amount: split.moni },
-        ]);
+        if (!(personal && d.marcoPercent === 100)) {
+          const split = partnerSplit(-Number(movement.amount), d.marcoPercent);
+          await tx.insert(t.transactionAllocations).values([
+            { transactionId: d.id, owner: "marco", amount: split.marco },
+            { transactionId: d.id, owner: "moni", amount: split.moni },
+          ]);
+        }
       }
     await tx
       .update(t.transactions)
