@@ -72,7 +72,7 @@ Scripts load `web/.env`, overridden by `web/.env.prod` if present (put the Neon 
 - `lib/fx.ts` — rate fetching/caching in `fx_rates`.
 - `lib/reports.ts` — the Marco-centric math for the dashboard. Read its doc comment before changing numbers.
 - `auth.ts`, `proxy.ts`, `lib/auth.ts`, `lib/password.ts` — Auth.js Credentials (email + password, scrypt). Only rows in `users` can sign in.
-  `requireOwner()` guards every page/server action today; Moni (`role = partner`) can sign in but has no views yet.
+  `requireOwner()` guards Marco's pages and actions; Moni (`role = partner`) has her own views under `/compartido` (balance, quick entry, CSV import) guarded by `requirePartner()`.
   Locally sign-in is skipped unless `AUTH_IN_DEV=1`.
 - `app/compartido/importar` — Moni's CSV import is a persistent inbox (`partner_import_rows`): uploads add rows as `pending` (deduped against saved `partner_expenses` by the same key), saving moves them to `partner_expenses`, discarded rows stay so re-imports don't resurrect them.
 - `lib/wealth.ts` / `app/patrimonio` — accounts and net-worth bubbles show only Marco's money. Dad's bank custody is placed per account with a `valuations` row that has both `account_id` and the `papa` entity (Bunq Ahorro EUR, Wise Main USD, Wise Savings USD as of 2026-11-02) and is subtracted from that account. Bubbles only subtract the cash Marco owes dad and any custody not placed in an account. When new custody interest or movements are recorded, update those placement rows or an "sin ubicar" amount appears. EUR stays in EUR; every other currency is converted to USD.
@@ -87,7 +87,7 @@ Scripts load `web/.env`, overridden by `web/.env.prod` if present (put the Neon 
   `vercel-build` runs `drizzle-kit migrate` + idempotent seed + `next build`. Required env: `DATABASE_URL`, `AUTH_SECRET`.
 - Always check which database a script points at before writing (`set-password` prints the host). A past bug had staging writing to production.
 
-## Status (2026-11-01)
+## Status (updated 2026-12-02; history below)
 
 Done: schema, seed, CSV import, transfer/rule/account classification, Codex scripts (tested on Marco's plan), review inbox, dashboard (USD/EUR), email+password auth, production deploy, Marco's login. Neon is connected in Vercel; `web/.env.prod` points local scripts at Neon. Moni's password is still pending; never ask for or handle either password.
 
@@ -102,11 +102,11 @@ Wise EUR January–October 2026 has been imported and reviewed. Cross-account ma
 Wise USD Main January–October 2026 has been imported for review; it mixes Marco's money with his father's custody. Keep mixed interest and fees unconfirmed until ownership is allocated; the existing custody opening must be split rather than duplicated. Wise Savings is a separate account, but the provided CSV has no transactions. Marco wants historic shared transactions recorded, with the balance with Moni starting at zero on 2026-10-01; no settlement view exists yet.
 
 Next, in order:
-1. **Continue statement backfill** for other accounts, applying the Tricount/v2 date boundary above. Moni can set her password when she needs access; her views are not implemented yet.
-2. **Migrate v1 data** from Google Sheets (prod spreadsheet; staging id `1qv2AF8aF-Cq0pBtD9igCQP76Kj7vDq4yq06tCQZgcKg` is NOT prod). v1 schema: 17 columns (`Date, Amount, Type, Category, Description, Currency Amount, Currency, User, Marco Split %, Moni Split %, Account, Scope, Source, Import Batch ID, External ID, Reconciled, Match ID`); v1 split columns mean *who paid*, not who owes. Map v1 projects: Cabarete → Vida Cabarete, Hymerlife → archived (sold), Cash USD/EUR/USDT → accounts, Coaching/Bora Vida/Adventure Planning → entities. Find where v1 data stops (last seen ~2026-03-22, unverified) — Marco must backfill from there with statements.
-3. **Moni's view**: mobile-first quick entry (PWA) for household + La Mariposa expenses she pays from her own accounts (`account_id = null`, `paid_by = moni`), and a settlement view per household. She must only see `shared_with_moni` entities.
-4. **Balances / net worth**: per-account opening balances (`kind = opening`) so the dashboard can show where money sits, minus custody. Yield per investment account (interest ÷ average balance).
-5. Charts (monthly bars), sign-out button, editing accounts/rules from the UI, Excel import.
+1. **Monthly imports.** November is complete for Revolut, Brubank and ARQ; Wise, Bunq (both accounts) and Cocos are still missing. Bunq Movimientos EUR and Revolut Pro USD are uploaded monthly even when nearly empty.
+2. **Migrate v1 data** from Google Sheets (prod spreadsheet; staging id `1qv2AF8aF-Cq0pBtD9igCQP76Kj7vDq4yq06tCQZgcKg` is NOT prod). v1 schema: 17 columns (`Date, Amount, Type, Category, Description, Currency Amount, Currency, User, Marco Split %, Moni Split %, Account, Scope, Source, Import Batch ID, External ID, Reconciled, Match ID`); v1 split columns mean *who paid*, not who owes. Map v1 projects: Cabarete → Vida Cabarete, Hymerlife → archived (sold), Cash USD/EUR/USDT → accounts, Coaching/Bora Vida/Adventure Planning → entities. Find where v1 data stops (last seen ~2026-03-22, unverified).
+3. **Rules that carry a split** (proposed): a learned rule can set entity/category but not a 50/50 split with Moni, so shared flights or gear matched by a rule look 100% Marco's and "Confirmar seguros" could confirm them unsplit.
+4. **Moni's monthly view** (`/compartido`, "Tus gastos por mes") reads shared spaces only, so her half of Personal rows split with her (flights, paragliding) is missing there. The balance does include them.
+5. Yield per investment account, a "Pago de Moni" option in Revisar, sign-out, editing accounts/rules from the UI.
 
 Decided 2026-12-01:
 - The cash interest Marco pays his dad belongs to **Bora Vida** (`Intereses a papá`): 3% a year on the 10k dad lent, which Marco moved to himself but is dad's.
@@ -117,6 +117,17 @@ Decided 2026-12-01:
 Tricount detail (2026-12-02, from Marco's screen recordings): the Moni-paid Tricount rows (account_id null, paid_by moni, before 2026-10-01) now match the groups "Tarifa 2026" and "Cabarete March April" month by month, with category breakdowns in `transaction_category_parts` and each item's name in `notes`. Marco-paid Tricount lines are not loaded: they are already in v2 from his statements and cash. These rows never affect the balance with Moni (pre-October); her balance comes from the 2026-10-01 openings (990.60 EUR Europa = final Tarifa 2026 balance including Oct 1–5; 1,563.29 USD Cabarete = final Cabarete March April balance). The Oct 1–5 Tarifa items are dated 2026-09-30 so they are not double counted. "Casa tarifa" (581.40 USD, 2026-04-03) is a Tarifa lodging deposit moved to Vida Europa; 382 EUR of it came back on 2026-07-10.
 
 Open question for Marco: dad's 10-unit discrepancy above.
+
+## Classification conventions (learned with Marco; apply them, and keep the Codex prompt in sync)
+
+- **Personal vs shared.** A Personal expense without allocations is 100% Marco's and stays out of the balance with Moni. Anything bought or used by both (flights, baggage, a course) goes to **Personal with a 50/50 allocation**; the balance with Moni (`lib/shared-report.ts`) includes any normal row that has a non-zero `moni` allocation, shown as "Otros gastos repartidos". Shared spaces (Vida Europa/Cabarete/Brasil) default to 50/50 without allocations. Revisar offers the split for Personal (default "100 % mío") and shared spaces (default "Mitad cada uno").
+- **Flights and their baggage/extra-bag fees** → Personal / `Vuelos`, 50/50 when both flew. `Booking.com` can be a flight (the 2026-07-10 TAP ticket to Brazil, 1,339 EUR) or lodging: check before categorizing.
+- **Sport and leisure** (paragliding, kite courses and gear, padel) → Personal / `Actividades`, 50/50 when shared.
+- **Refunds from third parties** after a group trip Marco paid in full → a positive `normal` row in the same space as the original expenses, with the same split. It is not a Moni settlement.
+- **Moni paying Marco** what she owes → `kind = settlement` in the shared space (needs an account). Incoming transfers shown as "Revolut Bank UAB, Sucursal en España" hide the sender: ask Marco.
+- **Before October 2026**: rows never change the balance with Moni (`MONI_SETTLEMENT_START`); her balance comes from the 2026-10-01 openings. Date pre-October Tricount items on 2026-09-30 at the latest.
+- **Data fixes in production**: dry-run first, compute `sharedReport().totals` and `monthlySummary` before and after, and report any change. Never rename imported descriptions (Revolut dedupe keys include them); add context in `notes`.
+- **Known merchants and words**: Tarifa box = their storage in Europe (Casa y servicios). Boxer = Marco's clothing (Ropa). Mapfre in Cabarete = car insurance (Transporte). "Prestati a chetto" = a loan from Moni to Marco, not an expense. Revolut fund returns arrive as one row per month.
 
 ## Conventions
 

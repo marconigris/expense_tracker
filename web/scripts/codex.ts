@@ -80,6 +80,14 @@ Entity kinds:
 - investment: interest and returns on Marco's financial accounts.
 - custody: money Marco manages for his father; interest earned on it and payments to him.
 
+Conventions Marco decided:
+- Flights, airline baggage and extra-bag fees go to personal / Vuelos, even when bought while living somewhere. Booking.com can be a flight or lodging: if the amount looks like a long-haul ticket, say Vuelos with confidence below 0.6.
+- Sport and leisure (paragliding, kitesurf courses, kite gear, padel) go to personal / Actividades.
+- Many personal flights and activities are shared 50/50 with Moni; you cannot set the split, so keep confidence below 0.85 for them so Marco reviews the split.
+- Supermarkets, restaurants, fuel and lodging in a place where they live go to that place's household with the matching category, not Otros.
+- Incoming money from someone who was on a trip Marco paid for is a refund to that household (same category as the expense), not income. Incoming "Revolut Bank UAB" transfers hide the sender: confidence below 0.6.
+- Never mark money from Monica Gilardoni as income: it is either a shared refund or her paying what she owes; confidence below 0.6.
+
 Each account carries a hint about how it is usually used; treat it as a prior, not a rule. Prefer the confirmed examples when a description matches.
 Use a category from the chosen entity's list. Set confidence below 0.6 whenever you are guessing. Return one item per movement id.`;
 
