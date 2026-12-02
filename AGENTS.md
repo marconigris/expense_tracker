@@ -114,6 +114,8 @@ Decided 2026-12-01:
 - Tarifa is part of the Europa stay; the separate Tarifa tab can go. Bunq Movimientos EUR and Revolut Pro USD stay active: Marco uploads them monthly.
 - The two June `Alojamiento` rows (+928 EUR Europa, −928 EUR Brasil) move a lodging cost that was inside Tricount Europa to Brasil; keep them.
 
+Tricount detail (2026-12-02, from Marco's screen recordings): the Moni-paid Tricount rows (account_id null, paid_by moni, before 2026-10-01) now match the groups "Tarifa 2026" and "Cabarete March April" month by month, with category breakdowns in `transaction_category_parts` and each item's name in `notes`. Marco-paid Tricount lines are not loaded: they are already in v2 from his statements and cash. These rows never affect the balance with Moni (pre-October); her balance comes from the 2026-10-01 openings (990.60 EUR Europa = final Tarifa 2026 balance including Oct 1–5; 1,563.29 USD Cabarete = final Cabarete March April balance). The Oct 1–5 Tarifa items are dated 2026-09-30 so they are not double counted. "Casa tarifa" (581.40 USD, 2026-04-03) is a Tarifa lodging deposit moved to Vida Europa; 382 EUR of it came back on 2026-07-10.
+
 Open question for Marco: dad's 10-unit discrepancy above.
 
 ## Conventions
