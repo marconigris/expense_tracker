@@ -2,7 +2,7 @@ type SpendingMonth = { month: string; bySpend: Record<string, number>; personalD
 export type SpendingLine = { name: string; total: number; months: number; details?: [string, number][]; currentIncluded?: boolean };
 
 export function householdSpendingBucket(entityName: string, category: string | null): string {
-  return category === "Vuelos" ? "Personal" : entityName;
+  return category === "Vuelos" || category === "Parapente" ? "Personal" : entityName;
 }
 
 // Marco's confirmed stays for 2026. Other years use the months with expenses until a stay is defined.

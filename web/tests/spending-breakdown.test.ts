@@ -23,6 +23,7 @@ test("location averages use actual 2026 stays and include current December for C
 
 test("a shared flight moves only Marco's share into personal consumption", () => {
   assert.equal(householdSpendingBucket("Vida Brasil", "Vuelos"), "Personal");
+  assert.equal(householdSpendingBucket("Vida Europa", "Parapente"), "Personal");
   assert.equal(householdSpendingBucket("Vida Brasil", "Transporte"), "Vida Brasil");
   assert.equal(marcoReportedAmount(-280, -280, [], "household", 0.5), -140);
 });

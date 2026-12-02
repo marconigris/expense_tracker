@@ -112,7 +112,7 @@ export async function monthlySummary(currency: Currency, months = 12) {
         break;
       case "household":
         add(s.bySpend, householdSpendingBucket(e.name, r.category), -value);
-        if (r.category === "Vuelos") add(s.personalDetail, "Vuelos", -value);
+        if (r.category === "Vuelos" || r.category === "Parapente") add(s.personalDetail, r.category, -value);
         break;
     }
   }
