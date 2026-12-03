@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { requireOwner } from "@/lib/auth";
 import { formatDate, formatMoney, formatMoneyInText } from "@/lib/format";
 import { sharedReport } from "@/lib/shared-report";
+import { BalanceHistory } from "./balance-history";
 
 export default function MoniPage() {
   return <Suspense fallback={<p className="text-muted">Calculando balance…</p>}><Content /></Suspense>;
@@ -23,6 +24,7 @@ async function Content() {
     </section>
     {data.pendingSinceCutoff > 0 && <Link href="/revisar" className="block rounded-xl border border-warn/40 bg-card p-3 text-sm">Saldo parcial: hay {data.pendingSinceCutoff} movimientos desde octubre sin revisar que podrían modificarlo →</Link>}
     {data.needsReview > 0 && <p className="rounded-xl border border-warn/40 bg-card p-3 text-sm">Hay {data.needsReview} movimientos compartidos que necesitan aclaración y no se incluyeron en el balance.</p>}
+    <BalanceHistory details={data.details} />
     <section className="rounded-xl border border-line bg-card p-4 text-sm"><h2 className="mb-2 font-medium">Por espacio</h2>
       {data.entities.map((e) => <div key={e.id} className="flex flex-wrap justify-between gap-2 border-b border-line py-2 last:border-0"><span>{e.name}</span><span className="text-right tabular-nums">{e.balances.length ? e.balances.map((v) => <span key={v.currency} className="block">{balance(v.cents, v.currency)}</span>) : <span className="text-muted">Sin saldo pendiente</span>}</span></div>)}
     </section>
