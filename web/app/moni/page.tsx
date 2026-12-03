@@ -19,8 +19,6 @@ async function Content() {
     <div><h1 className="text-lg font-semibold">Balance con Moni</h1><p className="text-sm text-muted">Desde el 01/10/26 · incluye saldos anteriores incorporados</p></div>
     <section className="hero rounded-2xl p-5"><p className="text-sm opacity-80">Balance por moneda</p>
       {data.totals.length ? data.totals.map((v) => <p key={v.currency} className="mt-2 text-xl font-semibold tabular-nums">{balance(v.cents, v.currency)}</p>) : <p className="mt-2 text-xl font-semibold">Están a mano</p>}
-      <p className="mt-2 text-xs opacity-80">Incluye solo movimientos cargados. Si faltan gastos pagados por Moni, el saldo cambiará.</p>
-      <p className="mt-1 text-xs opacity-80">Euros y dólares se mantienen separados. Otras monedas se convierten a USD con la cotización registrada para cada movimiento; ARS usa dólar MEP. USDc y USDT equivalen a USD.</p>
     </section>
     {data.pendingSinceCutoff > 0 && <Link href="/revisar" className="block rounded-xl border border-warn/40 bg-card p-3 text-sm">Saldo parcial: hay {data.pendingSinceCutoff} movimientos desde octubre sin revisar que podrían modificarlo →</Link>}
     {data.needsReview > 0 && <p className="rounded-xl border border-warn/40 bg-card p-3 text-sm">Hay {data.needsReview} movimientos compartidos que necesitan aclaración y no se incluyeron en el balance.</p>}
