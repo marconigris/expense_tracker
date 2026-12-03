@@ -62,7 +62,7 @@ async function Content() {
         dirty: false,
         categoryParts: parts.filter((p) => p.transactionId === tx.id).map((p) => ({ category: p.category, amount: Number(p.amount) })),
       }))}
-      entities={entities.map((e) => ({ id: e.id, name: e.name, kind: e.kind, shortcut: e.shortcut, categories: CATEGORIES[e.kind] ?? [] }))}
+      entities={entities.map((e) => ({ id: e.id, slug: e.slug, name: e.name, kind: e.kind, shortcut: e.shortcut, categories: CATEGORIES[e.kind] ?? [] }))}
     />
     {savedGroups.size > 0 && <section className="space-y-2 rounded-xl border border-line bg-card p-4 text-sm"><h2 className="font-medium">Desgloses confirmados</h2>{[...savedGroups.values()].map((group) => <div key={group[0].id} className="border-t border-line pt-2"><p>{formatDate(group[0].date)} · {group[0].description}</p><p className="text-xs text-muted">{group.map((part) => `${part.category} ${formatMoney(Math.abs(Number(part.amount)), part.currency)}`).join(" · ")}</p></div>)}</section>}
   </>;

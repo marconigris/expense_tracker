@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { confirmAction, confirmConfidentAction, type Decision } from "@/app/actions";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { ReviewPercent } from "@/lib/review-split";
+import { MONI_PAYMENTS } from "@/lib/catalog";
 
 export type InboxRow = {
   id: string;
@@ -25,10 +26,12 @@ export type InboxRow = {
   categoryParts: { category: string; amount: number }[];
 };
 
-export type InboxEntity = { id: string; name: string; kind: string; shortcut: string | null; categories: string[] };
+export type InboxEntity = { id: string; slug: string; name: string; kind: string; shortcut: string | null; categories: string[] };
 
 const CONFIDENT = 0.85;
 const splittable = (kind: string | undefined) => kind === "household" || kind === "personal";
+// Kinds confirmed without a category; a payment with Moni also has no category.
+const noCategory = (kind: InboxRow["kind"]) => kind === "transfer" || kind === "excluded" || kind === "settlement";
 
 /** "COMPRA MERCADONA 1234 VALENCIA" -> "compra mercadona" (editable before saving). */
 function guessPattern(description: string) {
@@ -41,13 +44,16 @@ function guessPattern(description: string) {
     .join(" ");
 }
 
-export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[]; entities: InboxEntity[]; totalCount: number }) {
+export function Inbox({ rows: initial, entities: allEntities, totalCount }: { rows: InboxRow[]; entities: InboxEntity[]; totalCount: number }) {
+  // Payments with Moni are a kind of movement, not a space: they get their own option and the "g" key.
+  const payments = allEntities.find((e) => e.slug === MONI_PAYMENTS);
+  const entities = allEntities.filter((e) => e !== payments);
   const [rows, setRows] = useState(initial);
   const [active, setActive] = useState(0);
   const [learn, setLearn] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const entityById = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
+  const entityById = useMemo(() => new Map(allEntities.map((e) => [e.id, e])), [allEntities]);
   const confidentCount = rows.filter((r) => (r.confidence ?? 0) >= CONFIDENT && r.categoryParts.length === 0).length;
   const missingClassification = rows.filter((row) => row.kind === "normal" ? !row.entityId || (!row.category && row.categoryParts.length === 0) : row.kind !== "transfer" && row.kind !== "excluded" && !row.entityId).length;
   const hiddenCount = Math.max(0, totalCount - initial.length);
@@ -87,6 +93,17 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
     });
   }
 
+  function setPayment(row: InboxRow) {
+    if (!payments) return;
+    update(row.id, { kind: "settlement", entityId: payments.id, category: null });
+    // Never learned as a rule: a transfer with Moni can also be a shared refund, so each one is decided here.
+    setLearn((l) => {
+      const next = { ...l };
+      delete next[row.id];
+      return next;
+    });
+  }
+
   function setCategory(row: InboxRow, category: string) {
     update(row.id, { category: category || null });
     if (category) setLearn((l) => ({ ...l, [row.id]: l[row.id] ?? guessPattern(row.description) }));
@@ -94,7 +111,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
 
   function decision(row: InboxRow, includeRule: boolean): Decision {
     return { id: row.id, entityId: row.entityId, category: row.category, kind: row.kind,
-      ...(includeRule && learn[row.id] ? { rulePattern: learn[row.id] } : {}),
+      ...(includeRule && learn[row.id] && row.kind !== "settlement" ? { rulePattern: learn[row.id] } : {}),
       ...(row.splitChanged && row.marcoPercent !== null && row.kind === "normal" && row.entityId && splittable(entityById.get(row.entityId)?.kind) ? { marcoPercent: row.marcoPercent } : {}) };
   }
 
@@ -125,6 +142,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
       else if (!row) return;
       else if (e.key === "Enter") confirm(row);
       else if (e.key === "t") setTransfer(row);
+      else if (e.key === "g" && payments) setPayment(row);
       else {
         const entity = entities.find((x) => x.shortcut === e.key);
         if (entity) setEntity(row, entity.id);
@@ -144,7 +162,7 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="text-muted">
-          {rows.length + Math.max(0, totalCount - initial.length)} por revisar{totalCount > initial.length ? ` (mostrando ${rows.length})` : ""} · <Kbd>j</Kbd>/<Kbd>k</Kbd> mover · letra = entidad · <Kbd>t</Kbd> transferencia ·{" "}
+          {rows.length + Math.max(0, totalCount - initial.length)} por revisar{totalCount > initial.length ? ` (mostrando ${rows.length})` : ""} · <Kbd>j</Kbd>/<Kbd>k</Kbd> mover · letra = entidad · <Kbd>t</Kbd> transferencia ·{payments && <> <Kbd>g</Kbd> pago con Moni ·</>}{" "}
           <Kbd>Enter</Kbd> confirmar
         </p>
         <div className="flex flex-wrap gap-2"><button
@@ -213,22 +231,23 @@ export function Inbox({ rows: initial, entities, totalCount }: { rows: InboxRow[
               <div className="col-span-2 flex gap-1.5 md:order-4 md:col-span-1">
                 <select
                   disabled={row.categoryParts.length > 0}
-                  value={row.kind === "transfer" || row.kind === "excluded" ? row.kind : (row.entityId ?? "")}
+                  value={row.kind === "transfer" || row.kind === "excluded" ? row.kind : row.kind === "settlement" && row.entityId === payments?.id ? "payment" : (row.entityId ?? "")}
                   onChange={(e) =>
-                    e.target.value === "transfer" ? setTransfer(row) : e.target.value === "excluded" ? setExcluded(row) : setEntity(row, e.target.value)
+                    e.target.value === "transfer" ? setTransfer(row) : e.target.value === "excluded" ? setExcluded(row) : e.target.value === "payment" ? setPayment(row) : setEntity(row, e.target.value)
                   }
                   className="min-w-0 flex-1 rounded-md border border-line bg-bg px-1.5 py-1"
                 >
                   <option value="">—</option>
                   <option value="transfer">↔ Transferencia</option>
                   <option value="excluded">Excluir del resumen</option>
+                  {payments && <option value="payment">⇄ Pago con Moni</option>}
                   {entities.map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.name}
                     </option>
                   ))}
                 </select>
-                {row.kind !== "transfer" && row.kind !== "excluded" && entity && row.categoryParts.length === 0 && (
+                {!noCategory(row.kind) && entity && row.categoryParts.length === 0 && (
                   <select
                     value={row.category ?? ""}
                     onChange={(e) => setCategory(row, e.target.value)}

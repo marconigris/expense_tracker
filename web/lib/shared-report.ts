@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db, t } from "./db";
-import { MONI_SETTLEMENT_START } from "./catalog";
+import { MONI_PAYMENTS, MONI_SETTLEMENT_START } from "./catalog";
 import { MONI_OPENING_CATEGORY, settlementCents, settlementCurrency, settlementInDisplayCurrency } from "./settlement";
 import type { OwnershipAllocation } from "./allocations";
 
@@ -42,8 +42,8 @@ export async function sharedReport() {
     totals.set(currency, (totals.get(currency) ?? 0) + cents);
     const group = groups.get(entity.id) ?? new Map<string, number>();
     group.set(currency, (group.get(currency) ?? 0) + cents); groups.set(entity.id, group);
-    return [{ id: tx.id, date: tx.date, description: tx.description, entity: entities.find((e) => e.id === entity.id)?.name ?? entity.name, currency, originalCurrency: tx.currency, cents, paidBy: tx.paidBy, kind: tx.kind, amount: Number(tx.amount), entityKind: entity.kind, notes: tx.notes }];
+    return [{ id: tx.id, date: tx.date, description: tx.description, entity: entities.find((e) => e.id === entity.id)?.name ?? entity.name, currency, originalCurrency: tx.currency, cents, paidBy: tx.paidBy, kind: tx.kind, amount: Number(tx.amount), entityKind: entity.kind, notes: tx.notes, payment: entity.slug === MONI_PAYMENTS }];
   }).sort((a, b) => b.date.localeCompare(a.date));
-  return { entities: entities.map((e) => ({ id: e.id, name: e.name, balances: [...(groups.get(e.id) ?? [])].map(([currency, cents]) => ({ currency, cents })) })),
+  return { entities: entities.map((e) => ({ id: e.id, slug: e.slug, name: e.name, balances: [...(groups.get(e.id) ?? [])].map(([currency, cents]) => ({ currency, cents })) })),
     totals: [...totals].map(([currency, cents]) => ({ currency, cents })), details, needsReview, pendingSinceCutoff };
 }

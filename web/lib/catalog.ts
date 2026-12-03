@@ -4,6 +4,9 @@
 // Earlier shared transactions remain in history, but do not carry into settlements.
 export const MONI_SETTLEMENT_START = "2026-10-01";
 
+// Payments between Marco and Moni that settle the balance without belonging to any shared space.
+export const MONI_PAYMENTS = "moni-balance-general";
+
 type EntitySeed = {
   slug: string;
   name: string;
@@ -28,6 +31,7 @@ export const ENTITIES: EntitySeed[] = [
   // Dad's USD/EUR that Marco manages; reported quarterly and paid out to him.
   { slug: "papa", name: "Papá (custodia)", kind: "custody", shortcut: "d" },
   { slug: "moni-clientes", name: "Clientes de Moni", kind: "payable", sharedWithMoni: true, shortcut: "n" },
+  { slug: MONI_PAYMENTS, name: "Pagos con Moni", kind: "payable", sharedWithMoni: true, shortcut: "g" },
 ];
 
 type AccountSeed = {
@@ -71,6 +75,9 @@ export const ACCOUNTS: AccountSeed[] = [
   { slug: "bunq-corriente-eur", name: "Bunq Movimientos EUR", institution: "Bunq", currency: "EUR", kind: "bank", defaultEntity: "personal", hint: "Cuenta en euros usada para recibir fondos y moverlos a Bunq Ahorro." },
   { slug: "cash-usd", name: "Efectivo USD", institution: "Efectivo", currency: "USD", kind: "cash", defaultEntity: "hogar-cabarete", hint: "Entra de los negocios; se gasta mayormente en Cabarete o se le paga a mi papá intereses de los negocios." },
   { slug: "cash-eur", name: "Efectivo EUR", institution: "Efectivo", currency: "EUR", kind: "cash", defaultEntity: "hogar-europa" },
+  { slug: "cash-dop", name: "Efectivo DOP", institution: "Efectivo", currency: "DOP", kind: "cash", defaultEntity: null, hint: "Pesos dominicanos en efectivo; el alquiler de La Mariposa de octubre de 2026 se cobró así." },
+  { slug: "santa-cruz-usd", name: "Banco Santa Cruz USD", institution: "Banco Santa Cruz", currency: "USD", kind: "bank", defaultEntity: null, hint: "Banco en República Dominicana, abierto en noviembre de 2026; recibió el alquiler de La Mariposa." },
+  { slug: "santa-cruz-dop", name: "Banco Santa Cruz DOP", institution: "Banco Santa Cruz", currency: "DOP", kind: "bank", defaultEntity: null, hint: "Banco en República Dominicana, abierto en diciembre de 2026 con efectivo en euros cambiado." },
   { slug: "binance", name: "Binance", institution: "Binance", currency: "USDT", kind: "crypto", defaultEntity: "inversiones" },
   { slug: "crypto-com", name: "Crypto.com", institution: "Crypto.com", currency: "USDT", kind: "crypto", defaultEntity: "inversiones" },
   { slug: "ibkr", name: "IBKR", institution: "Interactive Brokers", currency: "EUR", kind: "broker", defaultEntity: "inversiones" },

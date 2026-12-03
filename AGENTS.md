@@ -3,6 +3,19 @@
 Read this first. It is the source of truth for product decisions; `web/README.md` covers commands.
 Talk to Marco (the owner) in Spanish (rioplatense, "vos"). Code, comments and commits in English.
 
+## Precision first
+
+This app holds real money between Marco, Moni and Marco's father. A wrong sign, a duplicated row, a guessed rate or a
+balance moved to the wrong side costs one of them money. Work like an accountant:
+- Never guess an amount, date, rate, owner or split. If the data does not say it, ask Marco and state what you assumed.
+- Before writing to production: print the DB host, dry-run, and compare `sharedReport().totals`, `monthlySummary`,
+  custody balances and the affected account balances before and after. Report every number that changed and why.
+- Reconcile against an independent figure (statement closing balance, Tricount total, a valuation) whenever one exists,
+  and say so when none does.
+- Charts and totals must come from the same functions as the numbers shown next to them; check a few points by hand.
+- Data created directly in the database (accounts, entities) must also be added to `web/lib/catalog.ts`.
+- When in doubt, stop and ask. A slower correct answer is always better than a fast wrong one.
+
 ## What this repo is
 
 Personal finance app for Marco Nigris. Two apps live here:
@@ -106,7 +119,7 @@ Next, in order:
 2. **Migrate v1 data** from Google Sheets (prod spreadsheet; staging id `1qv2AF8aF-Cq0pBtD9igCQP76Kj7vDq4yq06tCQZgcKg` is NOT prod). v1 schema: 17 columns (`Date, Amount, Type, Category, Description, Currency Amount, Currency, User, Marco Split %, Moni Split %, Account, Scope, Source, Import Batch ID, External ID, Reconciled, Match ID`); v1 split columns mean *who paid*, not who owes. Map v1 projects: Cabarete → Vida Cabarete, Hymerlife → archived (sold), Cash USD/EUR/USDT → accounts, Coaching/Bora Vida/Adventure Planning → entities. Find where v1 data stops (last seen ~2026-03-22, unverified).
 3. Rules carry an optional split (`rules.marco_percent`): classification writes the allocations and a rule learned in Revisar stores the split chosen there. Shared flights use 50/50 rules (TAP, Gol).
 4. **Moni's monthly view** (`/compartido`, "Tus gastos por mes") reads shared spaces only, so her half of Personal rows split with her (flights, paragliding) is missing there. The balance does include them.
-5. Yield per investment account, a "Pago de Moni" option in Revisar, sign-out, editing accounts/rules from the UI.
+5. Yield per investment account, sign-out, editing accounts/rules from the UI.
 
 Decided 2026-12-01:
 - The cash interest Marco pays his dad belongs to **Bora Vida** (`Intereses a papá`): 3% a year on the 10k dad lent, which Marco moved to himself but is dad's.
@@ -116,6 +129,8 @@ Decided 2026-12-01:
 
 Tricount detail (2026-12-02, from Marco's screen recordings): the Moni-paid Tricount rows (account_id null, paid_by moni, before 2026-10-01) now match the groups "Tarifa 2026" and "Cabarete March April" month by month, with category breakdowns in `transaction_category_parts` and each item's name in `notes`. Marco-paid Tricount lines are not loaded: they are already in v2 from his statements and cash. These rows never affect the balance with Moni (pre-October); her balance comes from the 2026-10-01 openings (990.60 EUR Europa = final Tarifa 2026 balance including Oct 1–5; 1,563.29 USD Cabarete = final Cabarete March April balance). The Oct 1–5 Tarifa items are dated 2026-09-30 so they are not double counted. "Casa tarifa" (581.40 USD, 2026-04-03) is a Tarifa lodging deposit moved to Vida Europa; 382 EUR of it came back on 2026-07-10.
 
+La Mariposa rent (2026-12-03): October was 40,500 DOP cash (net of property costs on 850 USD; DOP valued at Marco's reference 60 per USD, stored in `fx_rates`), November 500 USD deposited in Banco Santa Cruz USD. Both are La Mariposa income split 50/50; the money is Marco's in Patrimonio and Moni's half lives only in the balance with Moni. On 2026-12-03 Marco changed 75 EUR cash into 4,852.50 DOP (Santa Cruz DOP) and paid Moni 75 EUR cash (a payment, see conventions).
+
 Open question for Marco: dad's 10-unit discrepancy above.
 
 ## Classification conventions (learned with Marco; apply them, and keep the Codex prompt in sync)
@@ -124,7 +139,7 @@ Open question for Marco: dad's 10-unit discrepancy above.
 - **Flights and their baggage/extra-bag fees** → Personal / `Vuelos`, 50/50 when both flew. `Booking.com` can be a flight (the 2026-07-10 TAP ticket to Brazil, 1,339 EUR) or lodging: check before categorizing.
 - **Sport and leisure** (paragliding, kite courses and gear, padel) → Personal / `Actividades`, 50/50 when shared.
 - **Refunds from third parties** after a group trip Marco paid in full → a positive `normal` row in the same space as the original expenses, with the same split. It is not a Moni settlement.
-- **Moni paying Marco** what she owes → `kind = settlement` in the shared space (needs an account). Incoming transfers shown as "Revolut Bank UAB, Sucursal en España" hide the sender: ask Marco.
+- **Payments between Marco and Moni** (either direction) → `kind = settlement` with the entity **"Pagos con Moni"** (`moni-balance-general`, `MONI_PAYMENTS`), never a shared space, no category, no split. It needs the account the money left or reached. Cash payments are entered in `/moni` ("Registrar pago en efectivo", cash accounts only); bank transfers are marked in Revisar ("⇄ Pago con Moni", key `g`) when the statement is imported, so they are never entered twice. Settlements are never learned as rules. Incoming transfers shown as "Revolut Bank UAB, Sucursal en España" hide the sender: ask Marco.
 - **Before October 2026**: rows never change the balance with Moni (`MONI_SETTLEMENT_START`); her balance comes from the 2026-10-01 openings. Date pre-October Tricount items on 2026-09-30 at the latest.
 - **Data fixes in production**: dry-run first, compute `sharedReport().totals` and `monthlySummary` before and after, and report any change. Never rename imported descriptions (Revolut dedupe keys include them); add context in `notes`.
 - **Known merchants and words**: Tarifa box = their storage in Europe (Casa y servicios). Boxer = Marco's clothing (Ropa). Mapfre in Cabarete = car insurance (Transporte). "Prestati a chetto" = a loan from Moni to Marco, not an expense. Revolut fund returns arrive as one row per month.
