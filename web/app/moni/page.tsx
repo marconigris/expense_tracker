@@ -8,7 +8,6 @@ import { MONI_SETTLEMENT_START } from "@/lib/catalog";
 import { moniStatement } from "@/lib/moni-statement";
 import { db, t } from "@/lib/db";
 import { sharedReport } from "@/lib/shared-report";
-import { BalanceHistory } from "./balance-history";
 import { PaymentForm } from "./payment-form";
 
 export default function MoniPage() {
@@ -47,7 +46,6 @@ async function Content() {
       </div>)}
       <div className="flex flex-wrap justify-between gap-2 pt-2 font-medium"><span>Balance actual</span><span className="tabular-nums">{balance(st.total, st.currency)}</span></div>
     </section>)}
-    <BalanceHistory details={data.details} />
     <PaymentForm accounts={cashAccounts} today={today} />
     {payments.length > 0 && <section className="rounded-xl border border-line bg-card p-4 text-sm"><h2 className="mb-2 font-medium">Pagos entre ustedes</h2>
       {payments.map((row) => <div key={row.id} className="flex flex-wrap justify-between gap-2 border-b border-line py-2 last:border-0"><span>{formatDate(row.date)}{row.notes ? <span className="text-muted"> · {row.notes}</span> : null}</span><span className="tabular-nums">{paid(row.cents, row.currency)}</span></div>)}
