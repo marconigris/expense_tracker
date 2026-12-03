@@ -45,7 +45,7 @@ export function BalanceHistory({ details }: { details: Detail[] }) {
             }
             return [<line key={point.month} x1={x1} y1={y(v1)} x2={x2} y2={y(v2)} stroke={color(v1 || v2)} strokeWidth="3" />];
           })}
-          {points.map((p, i) => p.value === null ? null : <circle key={p.month} cx={x(i)} cy={y(p.value)} r="4" fill={color(p.value)}><title>{p.month.slice(5)}/{p.month.slice(2, 4)}: {p.value < 0 ? "Le debés a Moni" : p.value > 0 ? "Moni te debe" : "Están a mano"} {formatMoney(Math.abs(p.value), currency)}</title></circle>)}
+          {points.map((p, i) => p.value === null ? null : <circle key={p.month} cx={x(i)} cy={y(p.value)} r="4" fill={color(p.value)}><title>{`${p.month.slice(5)}/${p.month.slice(2, 4)}: ${p.value < 0 ? "Le debés a Moni" : p.value > 0 ? "Moni te debe" : "Están a mano"} ${formatMoney(Math.abs(p.value), currency)}`}</title></circle>)}
         </svg>
         <div className="mt-2 grid grid-cols-6 gap-1 text-center text-xs text-muted">{points.map((p) => <div key={p.month}><p>{p.month.slice(5)}/{p.month.slice(2, 4)}</p><p className="tabular-nums" style={p.value === null ? undefined : { color: color(p.value) }}>{p.value === null ? "—" : formatMoney(Math.abs(p.value), currency)}</p></div>)}</div>
       </div>;
