@@ -3,7 +3,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requirePartner } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { requirePartner, requireUser } from "@/lib/auth";
 import { db, t } from "@/lib/db";
 import { ensureRates } from "@/lib/fx";
 import { formatDate } from "@/lib/format";
@@ -183,4 +185,11 @@ export async function deleteOwnExpense(form: FormData) {
     } else await tx.delete(t.partnerExpenses).where(and(eq(t.partnerExpenses.id, id), eq(t.partnerExpenses.userId, user.id)));
   });
   for (const path of ["/", "/moni", "/compartido"]) revalidatePath(path);
+}
+
+/** Moni has seen the birthday gift: her home stops opening on it, on this device. */
+export async function seenGift() {
+  await requireUser();
+  (await cookies()).set("regalo-visto", "1", { path: "/", maxAge: 60 * 60 * 24 * 365, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  redirect("/compartido");
 }

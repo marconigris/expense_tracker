@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { and, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { requirePartner } from "@/lib/auth";
 import type { OwnershipAllocation } from "@/lib/allocations";
@@ -27,6 +29,8 @@ function paid(cents: number, currency: string) {
 }
 async function Content() {
   await connection(); const user = await requirePartner();
+  // Marco's birthday gift greets Moni until she opens her finances from it.
+  if (!(await cookies()).get("regalo-visto")) redirect("/compartido/regalo");
   const [data, own, privateRows, shared, vehiclePurchases] = await Promise.all([
     sharedReport(),
     db.select().from(t.partnerExpenses).where(eq(t.partnerExpenses.userId, user.id)).orderBy(desc(t.partnerExpenses.date), desc(t.partnerExpenses.createdAt)).limit(100),
@@ -47,7 +51,7 @@ async function Content() {
       marcoShare: Number(r.marcoShare), allocations: allocationMap.get(r.id) ?? [],
       capitalFraction: Math.min(1, Number(vehiclePurchases.find((v) => v.transactionId === r.id)?.price ?? 0) / Math.abs(Number(r.amount) || 1)) })),
   ]);
-  return <div className="space-y-5"><div><h1 className="text-lg font-semibold">Hola, Moni</h1><p className="text-sm text-muted">Tus gastos y tu balance con Marco</p></div>
+  return <div className="space-y-5"><div><h1 className="text-lg font-semibold">Hola, Moni</h1><p className="text-sm text-muted">Tus gastos y tu balance con Marco · <Link href="/compartido/regalo" className="text-accent">Ver tu regalo</Link></p></div>
     <section className="hero rounded-2xl p-5"><p className="text-sm opacity-80">Balance con Marco</p>{data.totals.length ? data.totals.map((v) => <p key={v.currency} className="mt-2 text-xl font-semibold tabular-nums">{balance(v.cents, v.currency)}</p>) : <p className="mt-2 text-xl font-semibold">Están a mano</p>}<p className="mt-2 text-xs opacity-80">Desde octubre de 2026, con los saldos anteriores incorporados.</p></section>
     {data.needsReview > 0 && <p className="rounded-xl border border-warn/40 bg-card p-3 text-sm">Hay movimientos compartidos que necesitan revisión antes de incluirse.</p>}
     <div className="grid grid-cols-2 gap-3"><Link href="/compartido/cargar" className="rounded-xl bg-accent p-4 text-center text-sm font-medium text-white">Cargar gasto</Link><Link href="/compartido/importar" className="rounded-xl border border-line bg-card p-4 text-center text-sm font-medium">Importar CSV</Link></div>
